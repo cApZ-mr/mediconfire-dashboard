@@ -68,7 +68,7 @@ $('#codeForm').addEventListener('submit', async e => {
     current = await api('PUT', { code: $('#code').value });
     $('#code').value = '';
     drawCurrent();
-    toast('Code gespeichert – die Nachricht in #code aktualisiert sich in bis zu 30 Sekunden');
+    toast('Code gespeichert – die Nachricht in #wd-chat aktualisiert sich in bis zu 30 Sekunden');
   } catch (err) {
     toastError(err.message);
   } finally {
