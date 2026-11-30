@@ -14,7 +14,18 @@ function ago(iso) {
   return `vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}`;
 }
 
+function drawHistory() {
+  const list = current?.history || [];
+  $('#history').innerHTML = list.length ? list.map(h => `
+    <div class="list-row py-2">
+      <span class="flex-grow-1 min-w-0 text-truncate" style="font-family:monospace">${h.code ? esc(h.code) : '<span class="text-secondary">gelöscht</span>'}</span>
+      <span class="small text-truncate" style="max-width:40%">${esc(h.by || '?')} <span class="tag">${esc(h.source || '')}</span></span>
+      <small class="text-secondary flex-none" title="${new Date(h.at).toLocaleString('de-DE')}">${ago(h.at)}</small>
+    </div>`).join('') : '<p class="text-secondary small mb-0">Noch keine Änderungen.</p>';
+}
+
 function drawCurrent() {
+  drawHistory();
   const box = $('#current');
   if (!current || !current.code) {
     box.innerHTML = 'Noch kein Code hinterlegt.';
