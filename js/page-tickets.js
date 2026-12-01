@@ -3,6 +3,9 @@ let tickets = [];
 let current = null;   // ausgewähltes Ticket
 let lastIds = '';     // um unnötiges Neuzeichnen (und Springen) zu vermeiden
 
+// Ersteller hat geschlossen -> Bot schließt nach 24 h selbst
+const pending = t => t.close_at ? ` · ⏳ schließt ${new Date(t.close_at).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : '';
+
 const ago = iso => {
   const m = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
   if (m < 60) return m < 1 ? 'gerade eben' : `vor ${m} Min.`;
@@ -22,7 +25,7 @@ function drawList() {
     <button type="button" class="member-item ${current?.channel_id === t.channel_id ? 'is-chosen' : ''}" data-id="${t.channel_id}">
       <div class="min-w-0 flex-grow-1">
         <div class="fw-semibold text-truncate">${esc(t.user_name)}</div>
-        <div class="small text-secondary">${esc(t.type_name)} · ${ago(t.opened_at)}</div>
+        <div class="small text-secondary">${esc(t.type_name)} · ${ago(t.opened_at)}${pending(t)}</div>
       </div>
     </button>`).join('') : '<p class="text-secondary small mb-0 px-1">Keine offenen Tickets. 🎉</p>';
 }
@@ -72,7 +75,8 @@ function select(t) {
   $('#messages').innerHTML = t ? '<p class="text-secondary small">Lädt …</p>' : '';
   delete $('#messages').dataset.loaded;
   $('#chatTitle').textContent = t ? `${t.type_name} · ${t.user_name}` : 'Kein Ticket ausgewählt';
-  $('#chatSub').textContent = t ? `geöffnet ${ago(t.opened_at)}` : 'Links ein Ticket anklicken.';
+  $('#chatSub').textContent = t ? `geöffnet ${ago(t.opened_at)}${pending(t)}${t.close_reason ? ` (Grund: ${t.close_reason})` : ''}` : 'Links ein Ticket anklicken.';
+  $('#closeForm').classList.add('d-none');
   $('#closeTicket').classList.toggle('d-none', !t);
   $('#replyForm').classList.toggle('d-none', !t);
   drawList();
@@ -103,15 +107,22 @@ $('#replyText').addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#replyForm').requestSubmit();
 });
 
-$('#closeTicket').onclick = async () => {
-  if (!current || !confirm(`Ticket von ${current.user_name} schließen? Der Kanal wird in Discord gelöscht.`)) return;
+$('#closeTicket').onclick = () => { $('#closeForm').classList.remove('d-none'); $('#closeReason').focus(); };
+$('#closeCancel').onclick = () => $('#closeForm').classList.add('d-none');
+$('#closeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const reason = $('#closeReason').value.trim();
+  if (!reason || !current) return;
+  $('#closeBtn').disabled = true;
   try {
-    await apiFetch(`/api/tickets/${current.channel_id}/close`, 'POST');
-    toast('Ticket geschlossen');
+    await apiFetch(`/api/tickets/${current.channel_id}/close`, 'POST', { reason });
+    toast('Ticket geschlossen – der Kanal wird in Discord gelöscht');
+    $('#closeReason').value = '';
     tickets = tickets.filter(t => t.channel_id !== current.channel_id);
     select(null);
   } catch (err) { toastError(err.message); }
-};
+  finally { $('#closeBtn').disabled = false; }
+});
 
 loadTickets();
 setInterval(() => { loadTickets(); loadMessages(); }, 10000); // neue Tickets und Antworten aus Discord

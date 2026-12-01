@@ -43,6 +43,11 @@
                         </div>
                         <button class="btn btn-outline-light btn-sm ms-auto d-none" type="button" id="closeTicket"><i class="ti ti-lock" aria-hidden="true"></i> Schließen</button>
                     </div>
+                    <form id="closeForm" class="d-flex gap-2 p-3 d-none" style="border-bottom:1px solid var(--line)" autocomplete="off">
+                        <input class="form-control form-control-sm" id="closeReason" maxlength="300" required placeholder="Grund fürs Schließen (Pflicht)" aria-label="Grund fürs Schließen">
+                        <button class="btn btn-danger btn-sm text-nowrap" type="submit" id="closeBtn">Jetzt schließen</button>
+                        <button class="btn btn-outline-light btn-sm" type="button" id="closeCancel">Abbrechen</button>
+                    </form>
                     <div id="messages" class="ticket-messages p-3"></div>
                     <form id="replyForm" class="d-flex gap-2 p-3 d-none" style="border-top:1px solid var(--line)" autocomplete="off">
                         <textarea class="form-control" id="replyText" rows="2" maxlength="2000" placeholder="Antwort schreiben … (Strg/⌘ + Enter zum Senden)" required aria-label="Antwort"></textarea>
