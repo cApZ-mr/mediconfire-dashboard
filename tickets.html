@@ -16,15 +16,18 @@
     <div id="app-header"></div>
     <main class="container py-5">
         <h1 class="page-title">Tickets</h1>
-        <p class="text-secondary mb-4">Offene Tickets aus dem Discord lesen und beantworten. Deine Antwort erscheint im Ticket mit deinem Namen. Geschlossene Tickets bleiben 24 Stunden offen und landen danach mit Verlauf im Archiv.</p>
-        <div class="row g-4">
+        <p class="text-secondary mb-4">Tickets aus dem Discord lesen und beantworten – deine Antwort erscheint mit deinem Namen. Geschlossene Tickets bleiben 24 Stunden offen und landen danach mit Verlauf im Archiv.</p>
+        <select class="form-select mb-4" id="viewSelect" style="max-width:320px" aria-label="Ansicht">
+            <option value="open">📬 Offene Tickets</option>
+            <option value="closed">🔒 Geschlossene Tickets</option>
+            <option value="panel">🎨 Panel bearbeiten</option>
+        </select>
+        <div class="row g-4" id="ticketsView">
             <div class="col-lg-4">
                 <div class="card p-3">
                     <div class="d-flex align-items-center gap-2 mb-2 px-1">
-                        <div class="btn-group btn-group-sm" role="group" aria-label="Ansicht">
-                            <button type="button" class="btn btn-outline-light active" id="tabOpen">Offen <span id="ticketCount"></span></button>
-                            <button type="button" class="btn btn-outline-light" id="tabArchive">Archiv</button>
-                        </div>
+                        <div class="section-title" id="listTitle">Offen</div>
+                        <span class="tag" id="ticketCount"></span>
                         <select class="form-select form-select-sm ms-auto" id="typeFilter" style="width:auto" aria-label="Nach Art filtern">
                             <option value="">Alle Arten</option>
                             <option value="support">🛠️ Support</option>
@@ -60,7 +63,7 @@
             </div>
         </div>
 
-        <h2 class="h5 text-white fw-bold mt-5 mb-1">Ticket-Panel</h2>
+        <div id="panelView" class="d-none">
         <p class="text-secondary mb-3">So sieht das Panel in #ticket-erstellen aus. Nach dem Speichern bearbeitet der Bot es innerhalb einer Minute.</p>
         <form id="panelForm" class="row g-4" autocomplete="off">
             <div class="col-lg-6">
@@ -107,6 +110,7 @@
                 </div>
             </div>
         </form>
+        </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/common.js"></script>

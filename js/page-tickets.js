@@ -2,7 +2,7 @@
 let tickets = [];
 let current = null;   // ausgewähltes Ticket
 let lastIds = '';     // um unnötiges Neuzeichnen (und Springen) zu vermeiden
-let view = 'open';    // 'open' | 'archive'
+let view = 'open';    // 'open' | 'closed' | 'panel'
 let archive = [];
 const HOW = { auto: 'nach 24 Std. gelöscht', dashboard: 'im Dashboard gelöscht', manual: 'in Discord von Hand gelöscht' };
 
@@ -22,34 +22,38 @@ const fmt = t => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').r
 
 function drawList() {
   const f = $('#typeFilter').value;
-  if (view === 'archive') return drawArchive(f);
-  const list = tickets.filter(t => !f || t.type === f);
+  const closed = t => t.close_at || t.requested;  // geschlossen, Kanal noch 24 Std. offen
+  const list = tickets.filter(t => (!f || t.type === f) && (view === 'closed' ? closed(t) : !closed(t)));
+  $('#ticketCount').textContent = view === 'closed' ? list.length + archive.length : list.length;
   $('#ticketList').innerHTML = list.length ? list.map(t => `
     <button type="button" class="member-item ${current?.channel_id === t.channel_id ? 'is-chosen' : ''}" data-id="${t.channel_id}">
       <div class="min-w-0 flex-grow-1">
         <div class="fw-semibold text-truncate">${esc(t.user_name)}</div>
         <div class="small text-secondary">${esc(t.type_name)} · ${ago(t.opened_at)}${t.requested ? ' · ⏳ wird erledigt …' : pending(t)}</div>
       </div>
-    </button>`).join('') : '<p class="text-secondary small mb-0 px-1">Keine offenen Tickets. 🎉</p>';
+    </button>`).join('') : (view === 'open' ? '<p class="text-secondary small mb-0 px-1">Keine offenen Tickets. 🎉</p>' : '');
+  if (view === 'closed') $('#ticketList').insertAdjacentHTML('beforeend', drawArchive(f));
 }
 
 function drawArchive(f) {
   const list = archive.filter(a => !f || a.type === f);
-  $('#ticketList').innerHTML = list.length ? list.map(a => `
+  return '<div class="small text-secondary px-1 mt-2">Archiv (gelöscht)</div>' + (list.length ? list.map(a => `
     <button type="button" class="member-item ${current?.index === a.index ? 'is-chosen' : ''}" data-index="${a.index}">
       <div class="min-w-0 flex-grow-1">
         <div class="fw-semibold text-truncate">${esc(a.user_name || '?')}</div>
         <div class="small text-secondary">${esc(a.type_name)} · ${new Date(a.time).toLocaleDateString('de-DE')} · ${a.count} Nachr.</div>
       </div>
-    </button>`).join('') : '<p class="text-secondary small mb-0 px-1">Noch nichts im Archiv.</p>';
+    </button>`).join('') : '<p class="text-secondary small mb-0 px-1">Noch nichts im Archiv.</p>');
 }
 
 async function setView(v) {
   view = v;
-  $('#tabOpen').classList.toggle('active', v === 'open');
-  $('#tabArchive').classList.toggle('active', v === 'archive');
+  $('#ticketsView').classList.toggle('d-none', v === 'panel');
+  $('#panelView').classList.toggle('d-none', v !== 'panel');
+  if (v === 'panel') return;
+  $('#listTitle').textContent = v === 'closed' ? 'Geschlossen' : 'Offen';
   select(null);
-  if (v === 'archive') {
+  if (v === 'closed') {
     $('#ticketList').innerHTML = '<p class="text-secondary small mb-0 px-1">Lädt …</p>';
     try { archive = await apiFetch('/api/tickets/archive'); } catch (err) { toastError(err.message); }
   }
@@ -72,8 +76,7 @@ async function openArchived(index) {
 async function loadTickets() {
   try {
     tickets = await apiFetch('/api/tickets');
-    $('#ticketCount').textContent = tickets.length;
-    if (view !== 'open') return;
+    if (view === 'panel') return;
     if (current && !tickets.some(t => t.channel_id === current.channel_id)) select(null); // inzwischen gelöscht
     drawList();
   } catch (err) { toastError(err.message); }
@@ -101,7 +104,7 @@ function drawMessages(msgs) {
 }
 
 async function loadMessages() {
-  if (!current || view !== 'open') return;
+  if (!current || current.index !== undefined) return;  // Archiv: kein Live-Verlauf
   try {
     drawMessages(await apiFetch(`/api/tickets/${current.channel_id}/messages`));
   } catch (err) {
@@ -131,8 +134,7 @@ $('#ticketList').addEventListener('click', e => {
   const a = e.target.closest('[data-index]');
   if (a) openArchived(Number(a.dataset.index));
 });
-$('#tabOpen').onclick = () => setView('open');
-$('#tabArchive').onclick = () => setView('archive');
+$('#viewSelect').addEventListener('change', e => setView(e.target.value));
 $('#typeFilter').addEventListener('change', drawList);
 
 $('#replyForm').addEventListener('submit', async e => {
