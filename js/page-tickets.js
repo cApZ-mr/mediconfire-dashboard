@@ -124,5 +124,50 @@ $('#closeForm').addEventListener('submit', async e => {
   finally { $('#closeBtn').disabled = false; }
 });
 
+// ---------------------------------------------------------------- Ticket-Panel gestalten
+let panelDefaults = {};
+const LOGO = 'img/MedicOnFire_Logo.png';
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+function panelData() {
+  return { title: $('#p_title').value.trim(), description: $('#p_desc').value.trim(), color: $('#p_color').value,
+           banner: $('#p_banner').checked, logo: $('#p_logo').checked };
+}
+
+function fillPanel(d) {
+  $('#p_title').value = d.title; $('#p_desc').value = d.description; $('#p_color').value = d.color;
+  $('#p_banner').checked = d.banner; $('#p_logo').checked = d.logo;
+  drawPanel();
+}
+
+function drawPanel() {
+  const d = panelData();
+  $('#pv_panel').style.borderLeftColor = d.color;
+  $('#pv_panel').innerHTML = `
+    <div class="live-embed-head">
+      <div class="min-w-0">
+        <div class="pv-author"><img src="${LOGO}" alt="">MedicOnFire | Community Discord</div>
+        ${d.title ? `<h6 class="mt-2">${esc(d.title)}</h6>` : ''}
+        <div style="white-space:pre-wrap;word-break:break-word">${md(d.description)}</div>
+      </div>
+      ${d.logo ? `<img class="live-thumb" src="${LOGO}" alt="">` : ''}
+    </div>
+    ${d.banner ? '<img class="pv-banner" src="img/ticket-banner.png" alt="Banner: Erstelle ein Ticket und wir helfen dir">' : ''}`;
+}
+
+$('#panelForm').addEventListener('input', drawPanel);
+$('#panelReset').onclick = () => fillPanel(panelDefaults);
+$('#panelForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#panelSave').disabled = true;
+  try {
+    await apiFetch('/api/tickets/panel', 'PUT', panelData());
+    toast('Gespeichert – der Bot passt das Panel gleich an');
+  } catch (err) { toastError(err.message); }
+  finally { $('#panelSave').disabled = false; }
+});
+
+apiFetch('/api/tickets/panel').then(d => { panelDefaults = d.defaults; fillPanel(d); }).catch(err => toastError(err.message));
+
 loadTickets();
 setInterval(() => { loadTickets(); loadMessages(); }, 10000); // neue Tickets und Antworten aus Discord
