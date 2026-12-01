@@ -16,33 +16,43 @@ function upcomingDays() {
     return { day: (d.getDay() + 6) % 7, label: `${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : SHORT[(d.getDay() + 6) % 7]}, ${date}` };
   });
 }
-const dayOrder = day => upcomingDays().findIndex(u => u.day === day); // 0 = heute
 
-/* ---------- Einträge bearbeiten ---------- */
-function drawEntries() {
-  $('#entryCount').textContent = entries.length;
-  $('#entries').innerHTML = entries.length ? entries.map((e, i) => `
+/* ---------- Einträge bearbeiten: eine Karte pro Tag (die nächsten 7 Tage) ---------- */
+function entryRow(e, i) {
+  return `
     <div class="row g-2 align-items-center entry-row" data-i="${i}">
-      <div class="col-5">
-        <select class="form-select" data-k="day" aria-label="Tag">
-          ${upcomingDays().map(u => `<option value="${u.day}" ${u.day === e.day ? 'selected' : ''} title="${DAYS[u.day]}">${u.label}</option>`).join('')}
-        </select>
-      </div>
-      <div class="col-6">
+      <div class="col-6 col-md-5">
         <div class="input-group flex-nowrap">
           <input type="time" class="form-control" data-k="time" value="${esc(e.time)}" aria-label="Uhrzeit" ${e.spontan ? 'disabled' : 'required'}>
           <input type="checkbox" class="btn-check" id="sp${i}" data-k="spontan" ${e.spontan ? 'checked' : ''} autocomplete="off">
           <label class="btn btn-outline-light spontan-toggle" for="sp${i}" title="Ohne feste Uhrzeit">Spontan</label>
         </div>
       </div>
-      <div class="col-1 text-end">
-        <button class="btn btn-outline-light btn-sm" type="button" data-del aria-label="Eintrag entfernen"><i class="ti ti-x" aria-hidden="true"></i></button>
-      </div>
-      <div class="col-12">
+      <div class="col-5 col-md-6">
         <input class="form-control" data-k="title" value="${esc(e.title)}" maxlength="60" placeholder="Titel oder Spiel${e.spontan ? ' (optional)' : ` (leer = ${SPONTAN})`}" aria-label="Titel">
       </div>
-    </div>`).join('')
-    : '<p class="text-secondary small my-2">Noch kein Stream eingetragen – leg los mit „Stream hinzufügen“.</p>';
+      <div class="col-1 text-end">
+        <button class="btn btn-outline-light btn-sm" type="button" data-del aria-label="Stream entfernen"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>
+    </div>`;
+}
+
+function drawEntries() {
+  $('#entryCount').textContent = entries.length;
+  $('#entries').innerHTML = upcomingDays().map(u => {
+    const rows = entries.map((e, i) => [e, i]).filter(([e]) => e.day === u.day)
+      .sort(([a], [b]) => (a.time || '99').localeCompare(b.time || '99'));
+    return `
+      <div class="plan-day ${rows.length ? 'has-streams' : ''}">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-bold">${u.label}</span>
+          <span class="small text-secondary">${DAYS[u.day]}</span>
+          ${rows.length ? '' : '<span class="small text-secondary fst-italic">· Pause</span>'}
+          <button class="btn btn-outline-light btn-sm ms-auto" type="button" data-add="${u.day}"><i class="ti ti-plus" aria-hidden="true"></i> Stream</button>
+        </div>
+        ${rows.map(([e, i]) => entryRow(e, i)).join('')}
+      </div>`;
+  }).join('');
 }
 
 $('#entries').addEventListener('input', e => {
@@ -56,24 +66,24 @@ $('#entries').addEventListener('input', e => {
     if (!entry.spontan) $(`[data-i="${row.dataset.i}"] [data-k="time"]`).focus();
     return;
   }
-  entry[k] = k === 'day' ? +e.target.value : e.target.value;
+  entry[k] = e.target.value;
 });
 
 $('#entries').addEventListener('click', e => {
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    if (entries.length >= 30) return toastError('Maximal 30 Streams');
+    entries.push({ day: +add.dataset.add, time: '', spontan: false, title: '' });
+    drawEntries();
+    updateStreamplan();
+    $(`[data-i="${entries.length - 1}"] [data-k="time"]`).focus();
+    return;
+  }
   if (!e.target.closest('[data-del]')) return;
   entries.splice(+e.target.closest('[data-i]').dataset.i, 1);
   drawEntries();
   updateStreamplan();
 });
-
-$('#addEntry').onclick = () => {
-  if (entries.length >= 30) return toastError('Maximal 30 Streams');
-  const last = entries[entries.length - 1];
-  entries.push({ day: last ? Math.min(last.day + 1, 6) : 0, time: '', spontan: false, title: '' }); // nächster Tag als Vorschlag
-  drawEntries();
-  updateStreamplan();
-  $('#entries [data-i]:last-child [data-k="time"]').focus();
-};
 
 $('#clearEntries').onclick = () => {
   if (entries.length && !confirm('Alle Streams aus dem Plan entfernen?')) return;
@@ -126,8 +136,7 @@ function entriesFrom(f) {
 function restore(saved) {
   const f = saved.form;
   if (f) {
-    // nach Datum sortiert anzeigen (heute zuerst), innerhalb eines Tages nach Uhrzeit
-    entries = entriesFrom(f).sort((a, b) => dayOrder(a.day) - dayOrder(b.day) || (a.time || '99').localeCompare(b.time || '99'));
+    entries = entriesFrom(f);
     $('#pfoot').value = saved.footer ?? f.pfoot ?? '';
     $('#showPause').checked = f.show_pause !== false;
   }
@@ -174,19 +183,43 @@ form.addEventListener('submit', async e => {
 
 /* ---------- Pings & Erinnerung (eigene Speicherung, unabhängig vom Senden) ---------- */
 let pingIds = [];
+let allRoles = [];
 
-function drawPings(roles) {
-  $('#pingRoles').innerHTML = roles.map(r => `
-    <input type="checkbox" class="btn-check" id="pr${r.id}" value="${r.id}" ${pingIds.includes(r.id) ? 'checked' : ''} autocomplete="off">
-    <label class="btn btn-outline-light btn-sm" for="pr${r.id}"><span class="dot me-1 d-inline-block" style="background:${r.color};width:8px;height:8px"></span>@${esc(r.name)}</label>`).join('');
-  const names = Object.fromEntries(roles.map(r => [r.id, r.name]));
-  const paint = () => {
-    pingIds = $$('#pingRoles .btn-check:checked').map(c => c.value);
-    $('#pv_ping').innerHTML = pingIds.map(id => `<span class="ping">@${esc(names[id] || 'Rolle')}</span>`).join(' ');
-  };
-  $('#pingRoles').addEventListener('change', paint);
-  paint();
+function drawPings() {
+  const byId = Object.fromEntries(allRoles.map(r => [r.id, r]));
+  $('#pingChips').innerHTML = pingIds.length ? pingIds.map(id => `
+    <span class="tag d-inline-flex align-items-center gap-1 py-1 px-2" style="font-size:.85rem">
+      <span class="dot d-inline-block" style="background:${byId[id]?.color || '#99aab5'};width:8px;height:8px"></span>@${esc(byId[id]?.name || 'Rolle')}
+      <button type="button" class="btn btn-link p-0 text-secondary" data-unping="${id}" aria-label="@${esc(byId[id]?.name || 'Rolle')} entfernen"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </span>`).join('') : '<span class="small text-secondary">Niemand wird gepingt.</span>';
+  $('#pv_ping').innerHTML = pingIds.map(id => `<span class="ping">@${esc(byId[id]?.name || 'Rolle')}</span>`).join(' ');
 }
+
+function drawRoleResults() {
+  const q = $('#pingSearch').value.trim().toLowerCase();
+  const hits = q ? allRoles.filter(r => !pingIds.includes(r.id) && r.name.toLowerCase().includes(q)).slice(0, 8) : [];
+  $('#pingResults').innerHTML = hits.map(r => `
+    <button type="button" class="member-item py-1" data-ping="${r.id}">
+      <span class="dot flex-none" style="background:${r.color};width:10px;height:10px"></span>@${esc(r.name)}
+    </button>`).join('') || (q ? '<div class="small text-secondary p-2">Keine Rolle gefunden.</div>' : '');
+}
+
+$('#pingSearch').addEventListener('input', drawRoleResults);
+$('#pingResults').addEventListener('click', e => {
+  const b = e.target.closest('[data-ping]');
+  if (!b) return;
+  pingIds.push(b.dataset.ping);
+  $('#pingSearch').value = '';
+  drawRoleResults();
+  drawPings();
+  $('#pingSearch').focus();
+});
+$('#pingChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-unping]');
+  if (!b) return;
+  pingIds = pingIds.filter(id => id !== b.dataset.unping);
+  drawPings();
+});
 
 $('#saveSettings').onclick = async () => {
   try {
@@ -205,6 +238,7 @@ $('#saveSettings').onclick = async () => {
     pingIds = saved.ping_roles || [];
     $('#remOn').checked = !!saved.reminder?.enabled;
     if (saved.reminder?.minutes) $('#remMin').value = saved.reminder.minutes;
-    drawPings(roles);
+    allRoles = roles;
+    drawPings();
   } catch (err) { toastError(err.message); }
 })();

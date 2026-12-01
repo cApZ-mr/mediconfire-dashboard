@@ -504,8 +504,10 @@ button.member-item:disabled { opacity: .45; cursor: default }
 .info-list li { margin-bottom: .35rem }
 
 /* Streamplan */
-.entry-row { padding: .7rem 0; border-bottom: 1px solid var(--line) }
-.entry-row:last-child { border-bottom: 0 }
+.plan-day { padding: .75rem .25rem; border-bottom: 1px solid var(--line) }
+.plan-day:last-child { border-bottom: 0 }
+.plan-day.has-streams { background: rgba(255, 106, 0, .03) }
+.entry-row { padding-top: .5rem }
 .spontan-toggle { font-weight: 600; font-size: .85rem }
 .btn-check:checked + .spontan-toggle { background: var(--accent); border-color: var(--accent); color: #160800 }
 .dc-code {
