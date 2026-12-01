@@ -20,6 +20,7 @@ const NAV = [
         ['select-roles.html', 'Select Roles', 'hand-click'],
     ]},
     { href: 'todos.html', label: 'Todos', icon: 'checklist' },
+    { href: 'tickets.html', label: 'Tickets', icon: 'ticket', perm: 'tickets' },
     { href: 'verlauf.html', label: 'Verlauf', icon: 'history' },
     { label: 'Admin', icon: 'shield', danger: true, items: [
         ['admin-timeout.html', 'Timeout', 'clock-pause'],
@@ -32,7 +33,7 @@ const NAV = [
 // Lesbare Namen der Rechte (wie im Backend, web/server.py PERMS)
 const PERM_NAMES = {
     stream: 'Streamplan & Ankündigung', messages: 'Nachrichten (Wardogs, Embeds)', roles: 'Join & Select Roles',
-    todos: 'Todos', moderation: 'Moderation', users: 'Benutzer verwalten',
+    todos: 'Todos', tickets: 'Tickets', moderation: 'Moderation', users: 'Benutzer verwalten',
 };
 
 // Fehlt das Recht der Seite (body data-need): alles in [data-write] sperren, Aktions-Buttons ausblenden
@@ -55,7 +56,7 @@ function applyReadOnly(perms) {
 const icon = name => `<i class="ti ti-${name}" aria-hidden="true"></i>`;
 
 function navRender(cur, user) {
-    return NAV.filter(e => !e.danger || user.admin).map(entry => {
+    return NAV.filter(e => (!e.danger || user.admin) && (!e.perm || (user.perms || []).includes(e.perm))).map(entry => {
         if (!entry.items) {
             return `<li class="nav-item"><a class="nav-link ${entry.href === cur ? 'active' : ''}" href="${entry.href}">${icon(entry.icon)}${entry.label}</a></li>`;
         }
@@ -223,7 +224,7 @@ fetch('/auth/me', { credentials: 'include' })
 function startPage(data) {
     document.body.classList.toggle('is-admin', !!data.user.admin);
     const perms = data.user.perms || [];
-    const needs = /admin-/.test(location.pathname) ? 'moderation' : /benutzer/.test(location.pathname) ? 'users' : null;
+    const needs = /admin-/.test(location.pathname) ? 'moderation' : /benutzer/.test(location.pathname) ? 'users' : /tickets/.test(location.pathname) ? 'tickets' : null;
     if (needs && !perms.includes(needs)) { location.href = 'index.html'; return; } // Server prüft zusätzlich
     renderHeader(data.user);
     applyReadOnly(perms);

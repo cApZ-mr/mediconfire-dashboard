@@ -1,7 +1,7 @@
 /* Logik für benutzer.html – alle mit Zugang, Stufen und Rechte */
 let info = null; // Antwort von /api/users
 let me = null;   // eingeloggter Benutzer (mit level)
-const PERM_ICON = { stream: 'broadcast', messages: 'message', roles: 'users', todos: 'checklist', moderation: 'shield', users: 'users-group' };
+const PERM_ICON = { stream: 'broadcast', messages: 'message', roles: 'users', todos: 'checklist', tickets: 'ticket', moderation: 'shield', users: 'users-group' };
 const LEVEL_STYLE = { owner: 'level-owner', supermod: 'level-supermod', moderator: 'level-moderator', list: 'level-list' };
 const LIST_PERMS = () => Object.entries(info.perms).filter(([k]) => k !== 'users'); // Benutzer verwalten: nur Super-Mods
 let filter = '';

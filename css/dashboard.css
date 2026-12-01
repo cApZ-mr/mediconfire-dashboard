@@ -99,6 +99,11 @@ h1, h2, h3, h4, h5, h6 { letter-spacing: -.025em; font-weight: 800 }
 }
 
 @media (max-width: 991.98px) { .nav-ind { display: none } }
+/* Viele Menüpunkte: auf mittleren Bildschirmen Icons weglassen, damit alles in eine Zeile passt */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .nav-pills-bar > .nav-item > .nav-link > .ti { display: none }
+    .app-nav .nav-pills-bar .nav-link { padding: .45rem .75rem !important }
+}
 
 .app-nav .nav-link {
     position: relative;
@@ -516,6 +521,10 @@ button.member-item:disabled { opacity: .45; cursor: default }
     pointer-events: none;
 }
 .next-countdown { font-size: 2.2rem; font-weight: 800; letter-spacing: -.03em; color: var(--accent); line-height: 1.1 }
+
+/* Tickets */
+.ticket-chat { display: flex; flex-direction: column; height: min(70vh, 640px) }
+.ticket-messages { flex: 1; overflow-y: auto; background: rgba(0, 0, 0, .15) }
 
 /* Streamplan */
 .plan-day { padding: .75rem .25rem; border-bottom: 1px solid var(--line) }
