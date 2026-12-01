@@ -68,37 +68,28 @@ $('#clearEntries').onclick = () => {
   updateStreamplan();
 };
 
-/* ---------- Plan bauen: ein Embed-Feld pro Tag (Tag fett, Uhrzeiten in fester Breite) ---------- */
-
-function planFields() {
-  const fields = [];
-  DAYS.forEach((day, d) => {
-    const today = entries
-      .filter(e => e.day === d)
-      .sort((a, b) => (a.time || '99').localeCompare(b.time || '99')); // spontan ans Ende
-    if (today.length) {
-      fields.push({ name: day, value: today.map(e => {
-        const title = e.title.trim();
-        if (e.spontan || !e.time) return `\`${SPONTAN}\`` + (title ? `  ${title}` : ''); // kein doppeltes "Spontan"
-        return `\`${e.time}\`  ${title || SPONTAN}`;
-      }).join('\n') });
-    } else if ($('#showPause').checked) {
-      fields.push({ name: day, value: '*Pause*' });
-    }
-  });
-  return fields;
-}
+/* ---------- Vorschau: das Backend baut genau das Embed, das der Bot postet (plan_embed.py) ---------- */
+const currentForm = () => ({ entries, show_pause: $('#showPause').checked, pfoot: $('#pfoot').value });
 
 // Discord-Formatierung für die Vorschau: `code` und *kursiv*
 const fmt = t => esc(t).replace(/`(.+?)`/g, '<code class="dc-code">$1</code>').replace(/\*(.+?)\*/g, '<em>$1</em>');
 
+let previewTimer, previewSeq = 0;
 function updateStreamplan() {
-  $('#pv_title').textContent = $('#ptitle').value;
-  const fields = planFields();
-  $('#pv_lines').innerHTML = fields.length
-    ? fields.map(f => `<div class="mb-2"><div class="text-white fw-bold small">${esc(f.name)}</div><div class="small" style="white-space:pre-line">${fmt(f.value)}</div></div>`).join('')
-    : '<span class="text-secondary small">Noch keine Streams eingetragen.</span>';
-  $('#pv_foot').textContent = $('#pfoot').value;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const seq = ++previewSeq;
+    try {
+      const embed = await apiFetch('/api/streamplan/preview', 'POST', { form: currentForm(), footer: $('#pfoot').value });
+      if (seq !== previewSeq) return; // ältere Antwort ignorieren
+      $('#pv_title').textContent = embed.title;
+      $('#pv_lines').innerHTML = (embed.fields || []).map(f => `
+        <div class="mb-2"><div class="text-white fw-bold small">${esc(f.name)}</div>
+        <div class="small" style="white-space:pre-line">${fmt(f.value)}</div></div>`).join('')
+        || `<span class="text-secondary small">${esc(embed.description || '')}</span>`;
+      $('#pv_foot').textContent = embed.footer?.text || '';
+    } catch { /* Vorschau ist nicht kritisch */ }
+  }, 250);
 }
 
 form.addEventListener('input', () => {
@@ -122,12 +113,11 @@ function restore(saved) {
   const f = saved.form;
   if (f) {
     entries = entriesFrom(f);
-    if (f.ptitle != null) $('#ptitle').value = f.ptitle;
-    if (f.pfoot != null) $('#pfoot').value = f.pfoot;
+    $('#pfoot').value = saved.footer ?? f.pfoot ?? '';
     $('#showPause').checked = f.show_pause !== false;
   }
   if (saved.updated_at) {
-    $('#lastSent').textContent = 'Zuletzt gesendet: ' + new Date(saved.updated_at).toLocaleString('de-DE')
+    $('#lastSent').textContent = 'Zuletzt gespeichert: ' + new Date(saved.updated_at).toLocaleString('de-DE')
       + (saved.updated_by ? ' von ' + saved.updated_by.username : '');
   }
   drawEntries();
@@ -139,22 +129,33 @@ updateStreamplan();
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
-  if (!entries.length && !$('#showPause').checked) return toastError('Der Plan ist leer');
   const btn = $('#sendBtn');
   btn.disabled = true;
   try {
-    const saved = await apiFetch('/api/streamplan', 'POST', {
-      title: $('#ptitle').value,
-      fields: planFields(),
-      footer: $('#pfoot').value,
-      replace: $('#replace').checked,
-      form: { entries, show_pause: $('#showPause').checked, ptitle: $('#ptitle').value, pfoot: $('#pfoot').value },
-    });
-    restore(saved);
-    toast('Streamplan in Discord gesendet');
+    restore(await apiFetch('/api/streamplan', 'PUT', { form: currentForm(), footer: $('#pfoot').value }));
+    toast('Gespeichert – die Nachricht in Discord aktualisiert sich gleich');
   } catch (err) { toastError(err.message); }
   finally { btn.disabled = false; }
 });
+
+/* ---------- Archiv: Streams der letzten 7 Tage mit VOD-Link ---------- */
+(async () => {
+  try {
+    const vods = await apiFetch('/api/streamplan/archive');
+    $('#archive').innerHTML = vods.length ? vods.map(v => `
+      <div class="col-sm-6 col-lg-4">
+        <a class="card card-lift h-100 text-decoration-none overflow-hidden" href="${esc(v.url)}" target="_blank" rel="noopener">
+          ${v.thumbnail ? `<img src="${esc(v.thumbnail)}" alt="" class="w-100" style="aspect-ratio:16/9;object-fit:cover" loading="lazy">` : ''}
+          <div class="p-3">
+            <div class="fw-semibold text-white text-truncate" title="${esc(v.title)}">${esc(v.title)}</div>
+            <div class="small text-secondary">${new Date(v.created_at).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} Uhr · ${esc(v.duration)}</div>
+          </div>
+        </a>
+      </div>`).join('') : '<p class="text-secondary small mb-0">In den letzten 7 Tagen wurde nichts gestreamt (oder die VODs sind auf Twitch nicht öffentlich).</p>';
+  } catch (err) {
+    $('#archive').innerHTML = `<p class="text-secondary small mb-0">Archiv nicht verfügbar: ${esc(err.message)}</p>`;
+  }
+})();
 
 /* ---------- Pings & Erinnerung (eigene Speicherung, unabhängig vom Senden) ---------- */
 let pingIds = [];
