@@ -37,7 +37,7 @@ function drawList() {
 
 function drawArchive(f) {
   const list = archive.filter(a => !f || a.type === f);
-  return '<div class="small text-secondary px-1 mt-2">Archiv (gelöscht)</div>' + (list.length ? list.map(a => `
+  return '<div class="small text-secondary px-1 mt-2">Archiv · gelöscht, letzte 30 Tage</div>' + (list.length ? list.map(a => `
     <button type="button" class="member-item ${current?.index === a.index ? 'is-chosen' : ''}" data-index="${a.index}">
       <div class="min-w-0 flex-grow-1">
         <div class="fw-semibold text-truncate">${esc(a.user_name || '?')}</div>
