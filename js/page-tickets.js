@@ -134,7 +134,15 @@ $('#ticketList').addEventListener('click', e => {
   const a = e.target.closest('[data-index]');
   if (a) openArchived(Number(a.dataset.index));
 });
-$('#viewSelect').addEventListener('change', e => setView(e.target.value));
+// Ansicht kommt aus der Navbar (tickets.html#offen | #geschlossen | #panel)
+const VIEWS = { offen: ['open', 'Offene Tickets'], geschlossen: ['closed', 'Geschlossene Tickets'], panel: ['panel', 'Ticket-Panel'] };
+function viewFromHash() {
+  const key = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'offen';
+  $('#viewTitle').textContent = VIEWS[key][1];
+  $$('.dropdown-item[href^="tickets.html#"]').forEach(a => a.classList.toggle('active', a.getAttribute('href') === `tickets.html#${key}`));
+  setView(VIEWS[key][0]);
+}
+window.addEventListener('hashchange', viewFromHash);
 $('#typeFilter').addEventListener('change', drawList);
 
 $('#replyForm').addEventListener('submit', async e => {
@@ -230,5 +238,5 @@ $('#deleteTicket').onclick = async () => {
   } catch (err) { toastError(err.message); }
 };
 
-loadTickets();
+loadTickets().then(viewFromHash);
 setInterval(() => { loadTickets(); loadMessages(); }, 10000); // neue Tickets und Antworten aus Discord

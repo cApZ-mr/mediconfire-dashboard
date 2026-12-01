@@ -20,7 +20,11 @@ const NAV = [
         ['select-roles.html', 'Select Roles', 'hand-click'],
     ]},
     { href: 'todos.html', label: 'Todos', icon: 'checklist' },
-    { href: 'tickets.html', label: 'Tickets', icon: 'ticket', perm: 'tickets' },
+    { label: 'Tickets', icon: 'ticket', perm: 'tickets', items: [
+        ['tickets.html#offen', 'Offene Tickets', 'mail-opened'],
+        ['tickets.html#geschlossen', 'Geschlossene Tickets', 'lock'],
+        ['tickets.html#panel', 'Panel bearbeiten', 'palette'],
+    ]},
     { href: 'verlauf.html', label: 'Verlauf', icon: 'history' },
     { label: 'Admin', icon: 'shield', danger: true, items: [
         ['admin-timeout.html', 'Timeout', 'clock-pause'],
@@ -60,12 +64,13 @@ function navRender(cur, user) {
         if (!entry.items) {
             return `<li class="nav-item"><a class="nav-link ${entry.href === cur ? 'active' : ''}" href="${entry.href}">${icon(entry.icon)}${entry.label}</a></li>`;
         }
-        const hasActive = entry.items.some(([h]) => h === cur);
+        const page = h => h.split('#')[0];  // Einträge mit #Ansicht gehören zur selben Seite
+        const hasActive = entry.items.some(([h]) => page(h) === cur);
         return `
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle ${hasActive ? 'active' : ''} ${entry.danger ? 'nav-danger' : ''}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">${icon(entry.icon)}${entry.label}</a>
           <ul class="dropdown-menu ${entry.danger ? 'dropdown-menu-danger' : ''}">
-            ${entry.items.map(([h, n, i]) => `<li><a class="dropdown-item d-flex align-items-center gap-2 ${h === cur ? 'active' : ''}" href="${h}">${icon(i)}${n}</a></li>`).join('')}
+            ${entry.items.map(([h, n, i]) => `<li><a class="dropdown-item d-flex align-items-center gap-2 ${page(h) === cur && (!h.includes('#') || h === cur + (location.hash || entry.items[0][0].slice(cur.length))) ? 'active' : ''}" href="${h}">${icon(i)}${n}</a></li>`).join('')}
           </ul>
         </li>`;
     }).join('');

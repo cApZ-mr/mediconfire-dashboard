@@ -15,13 +15,8 @@
 <body>
     <div id="app-header"></div>
     <main class="container py-5">
-        <h1 class="page-title">Tickets</h1>
+        <h1 class="page-title" id="viewTitle">Tickets</h1>
         <p class="text-secondary mb-4">Tickets aus dem Discord lesen und beantworten – deine Antwort erscheint mit deinem Namen. Geschlossene Tickets bleiben 24 Stunden offen und landen danach mit Verlauf im Archiv.</p>
-        <select class="form-select mb-4" id="viewSelect" style="max-width:320px" aria-label="Ansicht">
-            <option value="open">📬 Offene Tickets</option>
-            <option value="closed">🔒 Geschlossene Tickets</option>
-            <option value="panel">🎨 Panel bearbeiten</option>
-        </select>
         <div class="row g-4" id="ticketsView">
             <div class="col-lg-4">
                 <div class="card p-3">
