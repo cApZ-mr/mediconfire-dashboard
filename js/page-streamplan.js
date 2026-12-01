@@ -4,28 +4,42 @@ const SPONTAN = 'Spontan';
 let entries = []; // [{ day: 0-6, time: '19:30' | '', spontan: bool, title: '' }] – spontan = ohne feste Uhrzeit
 const form = $('#planForm');
 
+// Die nächsten 7 Tage ab heute (wie in der Discord-Nachricht): { day: 0=Mo…6=So, label: "Heute, 01.12." }
+const SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+function upcomingDays() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return [...Array(7)].map((_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() + i);
+    const date = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    return { day: (d.getDay() + 6) % 7, label: `${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : SHORT[(d.getDay() + 6) % 7]}, ${date}` };
+  });
+}
+const dayOrder = day => upcomingDays().findIndex(u => u.day === day); // 0 = heute
+
 /* ---------- Einträge bearbeiten ---------- */
 function drawEntries() {
   $('#entryCount').textContent = entries.length;
   $('#entries').innerHTML = entries.length ? entries.map((e, i) => `
     <div class="row g-2 align-items-center entry-row" data-i="${i}">
-      <div class="col-6 col-md-3">
+      <div class="col-5">
         <select class="form-select" data-k="day" aria-label="Tag">
-          ${DAYS.map((d, n) => `<option value="${n}" ${n === e.day ? 'selected' : ''}>${d}</option>`).join('')}
+          ${upcomingDays().map(u => `<option value="${u.day}" ${u.day === e.day ? 'selected' : ''} title="${DAYS[u.day]}">${u.label}</option>`).join('')}
         </select>
       </div>
-      <div class="col-6 col-md-5">
+      <div class="col-6">
         <div class="input-group flex-nowrap">
           <input type="time" class="form-control" data-k="time" value="${esc(e.time)}" aria-label="Uhrzeit" ${e.spontan ? 'disabled' : 'required'}>
           <input type="checkbox" class="btn-check" id="sp${i}" data-k="spontan" ${e.spontan ? 'checked' : ''} autocomplete="off">
           <label class="btn btn-outline-light spontan-toggle" for="sp${i}" title="Ohne feste Uhrzeit">Spontan</label>
         </div>
       </div>
-      <div class="col-10 col-md-3">
-        <input class="form-control" data-k="title" value="${esc(e.title)}" maxlength="60" placeholder="Titel oder Spiel${e.spontan ? ' (optional)' : ` (leer = ${SPONTAN})`}" aria-label="Titel">
-      </div>
-      <div class="col-2 col-md-1 text-end">
+      <div class="col-1 text-end">
         <button class="btn btn-outline-light btn-sm" type="button" data-del aria-label="Eintrag entfernen"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>
+      <div class="col-12">
+        <input class="form-control" data-k="title" value="${esc(e.title)}" maxlength="60" placeholder="Titel oder Spiel${e.spontan ? ' (optional)' : ` (leer = ${SPONTAN})`}" aria-label="Titel">
       </div>
     </div>`).join('')
     : '<p class="text-secondary small my-2">Noch kein Stream eingetragen – leg los mit „Stream hinzufügen“.</p>';
@@ -112,7 +126,8 @@ function entriesFrom(f) {
 function restore(saved) {
   const f = saved.form;
   if (f) {
-    entries = entriesFrom(f);
+    // nach Datum sortiert anzeigen (heute zuerst), innerhalb eines Tages nach Uhrzeit
+    entries = entriesFrom(f).sort((a, b) => dayOrder(a.day) - dayOrder(b.day) || (a.time || '99').localeCompare(b.time || '99'));
     $('#pfoot').value = saved.footer ?? f.pfoot ?? '';
     $('#showPause').checked = f.show_pause !== false;
   }
