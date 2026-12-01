@@ -1,5 +1,5 @@
 /* Logik für verlauf.html */
-const KIND_ICON = { message_delete: 'trash', voice: 'microphone', join_leave: 'user-plus' };
+const KIND_ICON = { message_delete: 'trash', voice: 'microphone', join_leave: 'user-plus', ticket: 'ticket' };
 let actions = [], serverLog = []; // nicht "history" nennen – das ist schon window.history
 
 const when = iso => new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
