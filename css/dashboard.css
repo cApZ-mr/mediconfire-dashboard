@@ -503,6 +503,20 @@ button.member-item:disabled { opacity: .45; cursor: default }
 .info-list { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .9rem }
 .info-list li { margin-bottom: .35rem }
 
+/* Übersicht: nächster Stream */
+.next-card { display: flex; flex-direction: column; overflow: hidden }
+.next-card::before {
+    content: "";
+    position: absolute;
+    inset: -40% -20% auto auto;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 106, 0, .22), transparent 70%);
+    pointer-events: none;
+}
+.next-countdown { font-size: 2.2rem; font-weight: 800; letter-spacing: -.03em; color: var(--accent); line-height: 1.1 }
+
 /* Streamplan */
 .plan-day { padding: .75rem .25rem; border-bottom: 1px solid var(--line) }
 .plan-day:last-child { border-bottom: 0 }
