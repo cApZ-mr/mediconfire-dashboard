@@ -190,20 +190,6 @@ async function fillChannels(select, selected) {
    KLEINE ANIMATIONEN
    ========================================================= */
 
-// Zahl von 0 hochzählen (für Statistik-Karten)
-function countTo(el, end) {
-    if (typeof end !== 'number' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        el.textContent = end ?? '–';
-        return;
-    }
-    const t0 = performance.now();
-    (function step(now) {
-        const p = Math.min(1, (now - t0) / 900);
-        el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(step);
-    })(t0);
-}
-
 // Inhalte nacheinander einblenden; Klasse danach entfernen, damit Hover-Effekte wieder greifen
 function revealPage() {
     const items = $$('main > *:not(.row):not(form), main .row > [class*="col"], main > form > .row > [class*="col"]');
