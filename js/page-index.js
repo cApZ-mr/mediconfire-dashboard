@@ -76,12 +76,6 @@ async function loadOverview() {
   $('#botPill')?.classList.toggle('is-online', o.bot_online);
   $('#botPill')?.classList.toggle('is-offline', !o.bot_online);
 
-  setText('statStream', next ? next.label : 'Kein Plan');
-  const count = (id, n) => { const el = document.getElementById(id); if (el) countTo(el, n); };
-  count('statGuilds', o.guilds);
-  count('statTodos', o.open_todos);
-  count('statJoin', o.join_roles);
-
   setText('tagStream', next ? next.label : '');
   setText('tagAnn', !ann.channel_id ? '' : ann.auto ? 'Automatisch' : 'Aus');
   setText('tagWardogs', o.wardogs && o.wardogs.code ? (o.wardogs.expired ? 'abgelaufen' : o.wardogs.code) : '');
