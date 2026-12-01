@@ -2,6 +2,9 @@
 let tickets = [];
 let current = null;   // ausgewähltes Ticket
 let lastIds = '';     // um unnötiges Neuzeichnen (und Springen) zu vermeiden
+let view = 'open';    // 'open' | 'archive'
+let archive = [];
+const HOW = { auto: 'nach 24 Std. gelöscht', dashboard: 'im Dashboard gelöscht', manual: 'in Discord von Hand gelöscht' };
 
 // Ersteller hat geschlossen -> Bot schließt nach 24 h selbst
 const pending = t => t.close_at ? ` · ⏳ schließt ${new Date(t.close_at).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : '';
@@ -19,21 +22,59 @@ const fmt = t => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').r
 
 function drawList() {
   const f = $('#typeFilter').value;
+  if (view === 'archive') return drawArchive(f);
   const list = tickets.filter(t => !f || t.type === f);
-  $('#ticketCount').textContent = tickets.length;
   $('#ticketList').innerHTML = list.length ? list.map(t => `
     <button type="button" class="member-item ${current?.channel_id === t.channel_id ? 'is-chosen' : ''}" data-id="${t.channel_id}">
       <div class="min-w-0 flex-grow-1">
         <div class="fw-semibold text-truncate">${esc(t.user_name)}</div>
-        <div class="small text-secondary">${esc(t.type_name)} · ${ago(t.opened_at)}${pending(t)}</div>
+        <div class="small text-secondary">${esc(t.type_name)} · ${ago(t.opened_at)}${t.requested ? ' · ⏳ wird erledigt …' : pending(t)}</div>
       </div>
     </button>`).join('') : '<p class="text-secondary small mb-0 px-1">Keine offenen Tickets. 🎉</p>';
+}
+
+function drawArchive(f) {
+  const list = archive.filter(a => !f || a.type === f);
+  $('#ticketList').innerHTML = list.length ? list.map(a => `
+    <button type="button" class="member-item ${current?.index === a.index ? 'is-chosen' : ''}" data-index="${a.index}">
+      <div class="min-w-0 flex-grow-1">
+        <div class="fw-semibold text-truncate">${esc(a.user_name || '?')}</div>
+        <div class="small text-secondary">${esc(a.type_name)} · ${new Date(a.time).toLocaleDateString('de-DE')} · ${a.count} Nachr.</div>
+      </div>
+    </button>`).join('') : '<p class="text-secondary small mb-0 px-1">Noch nichts im Archiv.</p>';
+}
+
+async function setView(v) {
+  view = v;
+  $('#tabOpen').classList.toggle('active', v === 'open');
+  $('#tabArchive').classList.toggle('active', v === 'archive');
+  select(null);
+  if (v === 'archive') {
+    $('#ticketList').innerHTML = '<p class="text-secondary small mb-0 px-1">Lädt …</p>';
+    try { archive = await apiFetch('/api/tickets/archive'); } catch (err) { toastError(err.message); }
+  }
+  drawList();
+}
+
+async function openArchived(index) {
+  const a = archive.find(x => x.index === index);
+  select(null);
+  current = a;
+  $('#chatTitle').textContent = `${a.type_name} · ${a.user_name || '?'} (Archiv)`;
+  $('#chatSub').textContent = (a.opened_at ? `geöffnet ${new Date(a.opened_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ` : '')
+    + `${HOW[a.how] || 'gelöscht'} ${new Date(a.time).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`
+    + (a.closed_by ? ` · geschlossen von ${a.closed_by}` : '') + (a.close_reason ? ` (Grund: ${a.close_reason})` : '');
+  drawList();
+  try { drawMessages((await apiFetch(`/api/tickets/archive/${index}`)).messages.map((m, i) => ({ id: i, ...m }))); }
+  catch (err) { toastError(err.message); }
 }
 
 async function loadTickets() {
   try {
     tickets = await apiFetch('/api/tickets');
-    if (current && !tickets.some(t => t.channel_id === current.channel_id)) select(null); // inzwischen geschlossen
+    $('#ticketCount').textContent = tickets.length;
+    if (view !== 'open') return;
+    if (current && !tickets.some(t => t.channel_id === current.channel_id)) select(null); // inzwischen gelöscht
     drawList();
   } catch (err) { toastError(err.message); }
 }
@@ -46,13 +87,13 @@ function drawMessages(msgs) {
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   box.innerHTML = msgs.map(m => `
     <div class="d-flex gap-2 mb-3">
-      <img src="${esc(m.avatar)}" alt="" width="34" height="34" class="rounded-circle flex-none">
+      <img src="${esc(m.avatar || 'img/MedicOnFire_Logo.png')}" alt="" width="34" height="34" class="rounded-circle flex-none">
       <div class="min-w-0">
         <div><strong class="text-white">${esc(m.author)}</strong> ${m.bot ? '<span class="dc-bot">BOT</span>' : ''}
           <small class="text-secondary">${new Date(m.time).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
         ${m.content ? `<div style="white-space:pre-wrap;word-break:break-word">${fmt(m.content)}</div>` : ''}
         ${m.embed_title || m.embed_text ? `<div class="embed mt-1">${m.embed_title ? `<h6>${esc(m.embed_title)}</h6>` : ''}<div style="white-space:pre-wrap;word-break:break-word">${fmt(m.embed_text)}</div></div>` : ''}
-        ${m.attachments.map(a => `<div><a href="${esc(a.url)}" target="_blank" rel="noopener"><i class="ti ti-paperclip" aria-hidden="true"></i> ${esc(a.name)}</a></div>`).join('')}
+        ${(m.attachments || []).map(a => `<div><a href="${esc(a.url)}" target="_blank" rel="noopener"><i class="ti ti-paperclip" aria-hidden="true"></i> ${esc(a.name)}</a></div>`).join('')}
       </div>
     </div>`).join('') || '<p class="text-secondary small">Noch keine Nachrichten.</p>';
   if (atBottom || !box.dataset.loaded) box.scrollTop = box.scrollHeight; // nicht wegspringen, wenn man hochgescrollt hat
@@ -60,7 +101,7 @@ function drawMessages(msgs) {
 }
 
 async function loadMessages() {
-  if (!current) return;
+  if (!current || view !== 'open') return;
   try {
     drawMessages(await apiFetch(`/api/tickets/${current.channel_id}/messages`));
   } catch (err) {
@@ -77,7 +118,8 @@ function select(t) {
   $('#chatTitle').textContent = t ? `${t.type_name} · ${t.user_name}` : 'Kein Ticket ausgewählt';
   $('#chatSub').textContent = t ? `geöffnet ${ago(t.opened_at)}${pending(t)}${t.close_reason ? ` (Grund: ${t.close_reason})` : ''}` : 'Links ein Ticket anklicken.';
   $('#closeForm').classList.add('d-none');
-  $('#closeTicket').classList.toggle('d-none', !t);
+  $('#closeTicket').classList.toggle('d-none', !t || !!t.close_at);
+  $('#deleteTicket').classList.toggle('d-none', !t);
   $('#replyForm').classList.toggle('d-none', !t);
   drawList();
   if (t) { loadMessages(); $('#replyText').focus(); }
@@ -86,7 +128,11 @@ function select(t) {
 $('#ticketList').addEventListener('click', e => {
   const b = e.target.closest('[data-id]');
   if (b) select(tickets.find(t => t.channel_id === b.dataset.id));
+  const a = e.target.closest('[data-index]');
+  if (a) openArchived(Number(a.dataset.index));
 });
+$('#tabOpen').onclick = () => setView('open');
+$('#tabArchive').onclick = () => setView('archive');
 $('#typeFilter').addEventListener('change', drawList);
 
 $('#replyForm').addEventListener('submit', async e => {
@@ -116,10 +162,12 @@ $('#closeForm').addEventListener('submit', async e => {
   $('#closeBtn').disabled = true;
   try {
     await apiFetch(`/api/tickets/${current.channel_id}/close`, 'POST', { reason });
-    toast('Ticket geschlossen – der Kanal wird in Discord gelöscht');
+    toast('Geschlossen – der Kanal bleibt noch 24 Stunden offen');
     $('#closeReason').value = '';
-    tickets = tickets.filter(t => t.channel_id !== current.channel_id);
-    select(null);
+    current.requested = 'close';
+    $('#closeForm').classList.add('d-none');
+    $('#closeTicket').classList.add('d-none');
+    drawList();
   } catch (err) { toastError(err.message); }
   finally { $('#closeBtn').disabled = false; }
 });
@@ -168,6 +216,17 @@ $('#panelForm').addEventListener('submit', async e => {
 });
 
 apiFetch('/api/tickets/panel').then(d => { panelDefaults = d.defaults; fillPanel(d); }).catch(err => toastError(err.message));
+
+$('#deleteTicket').onclick = async () => {
+  if (!current || !confirm(`Ticket von ${current.user_name} sofort löschen? Der Kanal verschwindet in Discord, der Verlauf landet im Archiv.`)) return;
+  try {
+    await apiFetch(`/api/tickets/${current.channel_id}/delete`, 'POST');
+    toast('Wird gelöscht – der Bot sichert vorher den Verlauf');
+    current.requested = 'delete';
+    select(null);
+    drawList();
+  } catch (err) { toastError(err.message); }
+};
 
 loadTickets();
 setInterval(() => { loadTickets(); loadMessages(); }, 10000); // neue Tickets und Antworten aus Discord

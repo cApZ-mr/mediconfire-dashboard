@@ -16,13 +16,15 @@
     <div id="app-header"></div>
     <main class="container py-5">
         <h1 class="page-title">Tickets</h1>
-        <p class="text-secondary mb-4">Offene Tickets aus dem Discord lesen und beantworten. Deine Antwort erscheint im Ticket mit deinem Namen.</p>
+        <p class="text-secondary mb-4">Offene Tickets aus dem Discord lesen und beantworten. Deine Antwort erscheint im Ticket mit deinem Namen. Geschlossene Tickets bleiben 24 Stunden offen und landen danach mit Verlauf im Archiv.</p>
         <div class="row g-4">
             <div class="col-lg-4">
                 <div class="card p-3">
                     <div class="d-flex align-items-center gap-2 mb-2 px-1">
-                        <div class="section-title">Offen</div>
-                        <span class="tag" id="ticketCount"></span>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Ansicht">
+                            <button type="button" class="btn btn-outline-light active" id="tabOpen">Offen <span id="ticketCount"></span></button>
+                            <button type="button" class="btn btn-outline-light" id="tabArchive">Archiv</button>
+                        </div>
                         <select class="form-select form-select-sm ms-auto" id="typeFilter" style="width:auto" aria-label="Nach Art filtern">
                             <option value="">Alle Arten</option>
                             <option value="support">🛠️ Support</option>
@@ -42,10 +44,11 @@
                             <div class="small text-secondary" id="chatSub">Links ein Ticket anklicken.</div>
                         </div>
                         <button class="btn btn-outline-light btn-sm ms-auto d-none" type="button" id="closeTicket"><i class="ti ti-lock" aria-hidden="true"></i> Schließen</button>
+                        <button class="btn btn-outline-danger btn-sm d-none" type="button" id="deleteTicket" title="Ohne 24 Stunden warten – Verlauf kommt ins Archiv"><i class="ti ti-trash" aria-hidden="true"></i> Sofort löschen</button>
                     </div>
                     <form id="closeForm" class="d-flex gap-2 p-3 d-none" style="border-bottom:1px solid var(--line)" autocomplete="off">
-                        <input class="form-control form-control-sm" id="closeReason" maxlength="300" required placeholder="Grund fürs Schließen (Pflicht)" aria-label="Grund fürs Schließen">
-                        <button class="btn btn-danger btn-sm text-nowrap" type="submit" id="closeBtn">Jetzt schließen</button>
+                        <input class="form-control form-control-sm" id="closeReason" maxlength="300" required placeholder="Grund (Pflicht) – der Kanal bleibt noch 24 Std. offen" aria-label="Grund fürs Schließen">
+                        <button class="btn btn-danger btn-sm text-nowrap" type="submit" id="closeBtn">Schließen</button>
                         <button class="btn btn-outline-light btn-sm" type="button" id="closeCancel">Abbrechen</button>
                     </form>
                     <div id="messages" class="ticket-messages p-3"></div>
