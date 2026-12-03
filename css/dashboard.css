@@ -99,6 +99,9 @@ h1, h2, h3, h4, h5, h6 { letter-spacing: -.025em; font-weight: 800 }
 }
 
 @media (max-width: 991.98px) { .nav-ind { display: none } }
+/* jeder Eintrag ist Bezugspunkt – sonst zählt die Pille bei Links ohne Dropdown die Position doppelt */
+.nav-pills-bar > .nav-item { position: relative }
+.nav-user { max-width: 140px }
 /* Viele Menüpunkte: auf mittleren Bildschirmen Icons weglassen, damit alles in eine Zeile passt */
 @media (min-width: 992px) and (max-width: 1399.98px) {
     .nav-pills-bar > .nav-item > .nav-link > .ti { display: none }

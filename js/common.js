@@ -119,7 +119,7 @@ function renderHeader(user) {
                         ? `<img src="https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64" alt="Profilbild">`
                         : esc(user.username[0].toUpperCase())}
                 </div>
-                <span class="fw-semibold d-none d-xxl-inline">${esc(user.username)}</span>
+                <span class="nav-user fw-semibold text-truncate d-none d-xl-inline" title="${esc(user.username)}">${esc(user.username)}</span>
                 ${(user.perms || []).includes('users') ? `<a class="btn btn-outline-light btn-sm ms-1 ${cur === 'benutzer.html' ? 'active' : ''}" href="benutzer.html" title="Benutzer & Rechte" aria-label="Benutzer und Rechte">${icon('users-group')}</a>` : ''}
                 <button class="btn btn-outline-light btn-sm" id="logoutBtn" title="Abmelden" aria-label="Abmelden">${icon('logout')}</button>
             </div>
