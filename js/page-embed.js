@@ -99,14 +99,17 @@ $('#addField').onclick = () => {
   $('#fields [data-i]:last-child input').focus();
 };
 
-$('#resetBtn').onclick = () => {
+// Leeren = komplett neues Embed: auch Bearbeiten-Modus und Speichern-Haken weg
+function resetForm() {
   const channel = $('#e_channel').value;
   form.reset();
   $('#e_channel').value = channel;
   fields = [];
   drawFields();
+  syncSendLabel();
   render();
-};
+}
+$('#resetBtn').onclick = resetForm;
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
@@ -116,6 +119,7 @@ form.addEventListener('submit', async e => {
     const res = await apiFetch('/api/embed', 'POST', { ...data(), edit_link: val('e_edit'), save: $('#e_save').checked });
     toast(res.edited ? 'Nachricht in Discord aktualisiert' : 'Embed in Discord gesendet');
     loadSaved();
+    if (res.edited) resetForm(); // raus aus dem Bearbeiten, direkt bereit für ein neues
     $('#lastLink').innerHTML = `Zuletzt: <a href="${esc(res.link)}" target="_blank" rel="noopener">Nachricht öffnen</a> · <a href="#" id="useLast">diese bearbeiten</a>`;
     $('#useLast').onclick = ev => { ev.preventDefault(); $('#e_edit').value = res.link; syncSendLabel(); };
   } catch (err) { toastError(err.message); }
