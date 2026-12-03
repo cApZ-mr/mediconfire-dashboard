@@ -21,6 +21,11 @@
             <div class="row g-4">
                 <div class="col-lg-6">
                     <div class="card p-4 mb-3">
+                        <div class="section-title mb-3">Gespeicherte Embeds</div>
+                        <div id="savedList"><p class="text-secondary small mb-0">Lädt …</p></div>
+                    </div>
+
+                    <div class="card p-4 mb-3">
                         <div class="section-title mb-3">Ziel</div>
                         <div class="row g-3">
                             <div class="col-md-6">
@@ -114,6 +119,10 @@
                                     <div class="embed live-embed" id="pv_embed"></div>
                                 </div>
                             </div>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="e_save">
+                            <label class="form-check-label" for="e_save">Im Dashboard speichern, um sie später zu bearbeiten</label>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button class="btn btn-primary flex-grow-1" type="submit" id="sendBtn"><i class="ti ti-send" aria-hidden="true"></i> In Discord senden</button>

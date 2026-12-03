@@ -113,8 +113,9 @@ form.addEventListener('submit', async e => {
   const btn = $('#sendBtn');
   btn.disabled = true;
   try {
-    const res = await apiFetch('/api/embed', 'POST', { ...data(), edit_link: val('e_edit') });
+    const res = await apiFetch('/api/embed', 'POST', { ...data(), edit_link: val('e_edit'), save: $('#e_save').checked });
     toast(res.edited ? 'Nachricht in Discord aktualisiert' : 'Embed in Discord gesendet');
+    loadSaved();
     $('#lastLink').innerHTML = `Zuletzt: <a href="${esc(res.link)}" target="_blank" rel="noopener">Nachricht öffnen</a> · <a href="#" id="useLast">diese bearbeiten</a>`;
     $('#useLast').onclick = ev => { ev.preventDefault(); $('#e_edit').value = res.link; syncSendLabel(); };
   } catch (err) { toastError(err.message); }
@@ -129,19 +130,54 @@ function syncSendLabel() {
 }
 $('#e_edit').addEventListener('input', syncSendLabel);
 
+// Gespeicherte Embeds: laden = Formular füllen + Nachrichten-Link setzen, Senden aktualisiert dann die Nachricht
+let saved = [];
+async function loadSaved() {
+  try { saved = await apiFetch('/api/embed/saved'); } catch (err) { return toastError(err.message); }
+  $('#savedList').innerHTML = saved.length ? `<div class="list-group">${saved.map((e, i) => `
+    <div class="list-group-item d-flex align-items-center gap-2">
+      <div class="flex-grow-1" style="min-width:0">
+        <div class="text-white text-truncate">${esc(e.title)}</div>
+        <div class="small text-secondary">${new Date(e.saved_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(e.by)} · <a href="${esc(e.link)}" target="_blank" rel="noopener">öffnen</a></div>
+      </div>
+      <button class="btn btn-outline-light btn-sm" type="button" data-load="${i}"><i class="ti ti-pencil" aria-hidden="true"></i> Bearbeiten</button>
+      <button class="btn btn-outline-light btn-sm" type="button" data-forget="${i}" aria-label="Aus der Liste entfernen"><i class="ti ti-trash" aria-hidden="true"></i></button>
+    </div>`).join('')}</div>` : '<p class="text-secondary small mb-0">Noch nichts gespeichert – aktiviere unten „Im Dashboard speichern“ beim Senden.</p>';
+}
+
+function fillForm(f) {
+  const map = { ping: 'e_ping', content: 'e_content', author: 'e_author', title: 'e_title', url: 'e_url', description: 'e_desc', color: 'e_color', footer: 'e_footer', channel_id: 'e_channel' };
+  Object.entries(map).forEach(([k, id]) => { if (f[k] != null) $('#' + id).value = f[k]; });
+  $('#e_ts').checked = !!f.timestamp;
+  $('#e_thumb').checked = f.thumbnail === true; // alte Entwürfe hatten hier Links
+  $('#e_image').checked = f.image === true;
+  fields = Array.isArray(f.fields) ? f.fields.map(x => ({ ...x })) : [];
+  drawFields();
+  render();
+}
+
+$('#savedList').addEventListener('click', async e => {
+  const load = e.target.closest('[data-load]'), forget = e.target.closest('[data-forget]');
+  if (load) {
+    const entry = saved[+load.dataset.load];
+    fillForm(entry.form);
+    $('#e_edit').value = entry.link;
+    $('#e_save').checked = true;
+    syncSendLabel();
+    toast('Geladen – Änderungen mit „Nachricht aktualisieren“ übernehmen');
+  } else if (forget && confirm('Aus der Liste entfernen? Die Nachricht in Discord bleibt.')) {
+    try { await apiFetch(`/api/embed/saved/${saved[+forget.dataset.forget].id}`, 'DELETE'); loadSaved(); }
+    catch (err) { toastError(err.message); }
+  }
+});
+
 (async () => {
   const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
-  const map = { ping: 'e_ping', content: 'e_content', author: 'e_author', title: 'e_title', url: 'e_url', description: 'e_desc', color: 'e_color', footer: 'e_footer' };
   try {
     const roles = await apiFetch('/api/roles');
     $('#e_ping').insertAdjacentHTML('beforeend', roles.map(r => `<option value="${r.id}">@${esc(r.name)}</option>`).join(''));
     await fillChannels($('#e_channel'), draft.channel_id);
   } catch (err) { toastError(err.message); }
-  Object.entries(map).forEach(([k, id]) => { if (draft[k] != null) $('#' + id).value = draft[k]; });
-  $('#e_ts').checked = !!draft.timestamp;
-  $('#e_thumb').checked = draft.thumbnail === true; // alte Entwürfe hatten hier Links
-  $('#e_image').checked = draft.image === true;
-  fields = Array.isArray(draft.fields) ? draft.fields : [];
-  drawFields();
-  render();
+  fillForm(draft);
+  loadSaved();
 })();
