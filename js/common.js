@@ -42,7 +42,7 @@ const NAV = [
 
 // Lesbare Namen der Rechte (wie im Backend, web/server.py PERMS)
 const PERM_NAMES = {
-    stream: 'Streamplan & Ankündigung', messages: 'Nachrichten (Wardogs, Embeds)', roles: 'Rollen (Join, Select, Vergabe)', voice: 'Temp Voice', giveaways: 'Gewinnspiele',
+    stream: 'Streamplan & Ankündigung', messages: 'Nachrichten (Wardogs, Embeds)', roles: 'Rollen (Join, Select, Vergabe)', voice: 'Temp Voice', giveaways: 'Gewinnspiele', images: 'Logo/Bilder-Archiv',
     todos: 'Todos', tickets: 'Tickets', moderation: 'Moderation', users: 'Benutzer verwalten',
 };
 
@@ -242,11 +242,12 @@ const esc = s => s.replace(/[&<>"]/g, c => ({
    ========================================================= */
 
 async function apiFetch(path, method = 'GET', body) {
+    const raw = body instanceof Blob; // Datei-Upload: roh senden statt JSON
     const res = await fetch(path, {
         method,
         credentials: 'include',
-        headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        headers: raw ? { 'Content-Type': body.type || 'application/octet-stream' } : body !== undefined ? { 'Content-Type': 'application/json' } : {},
+        body: raw ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
     if (res.status === 401) {
         location.href = 'login.html?next=' + encodeURIComponent(location.pathname);

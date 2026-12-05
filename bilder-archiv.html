@@ -12,19 +12,53 @@
     <link href="css/dashboard.css" rel="stylesheet">
 </head>
 
-<body>
+<body data-need="images">
     <div id="app-header"></div>
     <main class="container py-5">
+        <div class="eyebrow mb-1" style="color:var(--danger)">Admin</div>
         <h1 class="page-title">Logo/Bilder-Archiv</h1>
-        <p class="text-secondary mb-4">Logos, Banner und Bilder an einem Ort ablegen und für Embeds nutzen.</p>
-        <div class="card p-5 text-center">
-            <div class="tile-ico mx-auto mb-3"><i class="ti ti-photo" aria-hidden="true"></i></div>
-            <h5 class="text-white mb-1">Kommt bald</h5>
-            <p class="text-secondary mb-0">Dieser Bereich ist schon eingeplant und wird als Nächstes gebaut.</p>
+        <p class="text-secondary mb-4">Logos, Banner und Bilder an einem Ort. Jedes Bild hat einen festen Link – den kannst du z. B. in Discord oder in Embeds verwenden.</p>
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <form class="card p-4" id="upForm" data-write>
+                    <div class="section-title mb-3">Hochladen</div>
+                    <label class="drop-zone" id="drop" for="up_file">
+                        <i class="ti ti-cloud-upload fs-2" aria-hidden="true"></i>
+                        <span>Bilder hierher ziehen oder <u>auswählen</u></span>
+                        <small class="text-secondary">PNG, JPG, GIF, WebP · max. 4 MB</small>
+                        <input type="file" id="up_file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+                    </label>
+                    <label class="form-label mt-3" for="up_cat">Kategorie</label>
+                    <select class="form-select" id="up_cat">
+                        <option value="logo">Logo</option>
+                        <option value="banner">Banner</option>
+                        <option value="emoji">Emoji/Icon</option>
+                        <option value="sonstiges" selected>Sonstiges</option>
+                    </select>
+                    <div class="form-text">Der Name ist erst der Dateiname – umbenennen geht danach.</div>
+                    <div id="upStatus" class="small mt-2"></div>
+                </form>
+            </div>
+            <div class="col-lg-8">
+                <div class="card p-4">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Kategorie" id="catFilter">
+                            <button class="btn btn-outline-light active" data-cat="">Alle</button>
+                            <button class="btn btn-outline-light" data-cat="logo">Logos</button>
+                            <button class="btn btn-outline-light" data-cat="banner">Banner</button>
+                            <button class="btn btn-outline-light" data-cat="emoji">Emojis</button>
+                            <button class="btn btn-outline-light" data-cat="sonstiges">Sonstiges</button>
+                        </div>
+                        <input class="form-control form-control-sm ms-auto" id="imgSearch" placeholder="Suchen …" style="max-width:200px" aria-label="Bilder suchen">
+                    </div>
+                    <div class="row g-3" id="grid"><p class="text-secondary small mb-0">Lädt …</p></div>
+                </div>
+            </div>
         </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/common.js"></script>
+    <script src="js/page-bilder.js"></script>
 </body>
 
 </html>
