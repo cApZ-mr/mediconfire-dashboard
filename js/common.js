@@ -42,7 +42,7 @@ const NAV = [
 
 // Lesbare Namen der Rechte (wie im Backend, web/server.py PERMS)
 const PERM_NAMES = {
-    stream: 'Streamplan & Ankündigung', messages: 'Nachrichten (Wardogs, Embeds)', roles: 'Join & Select Roles',
+    stream: 'Streamplan & Ankündigung', messages: 'Nachrichten (Wardogs, Embeds)', roles: 'Rollen (Join, Select, Vergabe)',
     todos: 'Todos', tickets: 'Tickets', moderation: 'Moderation', users: 'Benutzer verwalten',
 };
 
@@ -61,6 +61,49 @@ function applyReadOnly(perms) {
     });
     lock();
     new MutationObserver(lock).observe($('main'), { childList: true, subtree: true }); // auch später nachgeladene Zeilen
+}
+
+/* ---------- Mitglied suchen (Admin-Seiten, Rollenvergabe) ---------- */
+const memberHtml = (m, sub = '') => `
+  <img src="${esc(m.avatar)}" alt="" width="36" height="36" class="rounded-circle flex-none">
+  <div class="min-w-0">
+    <div class="fw-semibold text-truncate">${esc(m.display)} ${m.bot ? '<span class="dc-bot">BOT</span>' : ''}</div>
+    <div class="small text-secondary text-truncate">@${esc(m.username)}${sub}</div>
+  </div>`;
+
+/* ---------- Mitglied suchen ---------- */
+// Suchfeld #m_search → Treffer in #m_results, Klick ruft onChoose(m); sub(m) = Zusatz unter dem Namen
+function setupPicker(onChoose, sub = () => '') {
+  const input = $('#m_search'), box = $('#m_results'), chosen = $('#m_chosen');
+  if (!input) return;
+  let timer, last = '';
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (!q) { box.innerHTML = ''; return; }
+    timer = setTimeout(async () => {
+      last = q;
+      try {
+        const res = await apiFetch('/api/members?q=' + encodeURIComponent(q));
+        if (q !== last) return; // langsame alte Antwort ignorieren
+        box.innerHTML = res.length
+          ? res.map((m, i) => `<button type="button" class="member-item" data-i="${i}">${memberHtml(m, sub(m))}</button>`).join('')
+          : '<div class="small text-secondary p-2">Niemand gefunden.</div>';
+        box._results = res;
+      } catch (err) { toastError(err.message); }
+    }, 250);
+  });
+
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]');
+    if (!b) return;
+    onChoose(box._results[+b.dataset.i]);
+    box.innerHTML = '';
+    input.value = '';
+  });
+
+  chosen.addEventListener('click', e => { if (e.target.closest('[data-clear]')) onChoose(null); });
 }
 
 const icon = name => `<i class="ti ti-${name}" aria-hidden="true"></i>`;

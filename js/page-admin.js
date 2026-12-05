@@ -2,56 +2,15 @@
 const ACTION = document.body.dataset.action;
 let target = null; // ausgewähltes Mitglied
 
-const memberHtml = m => `
-  <img src="${esc(m.avatar)}" alt="" width="36" height="36" class="rounded-circle flex-none">
-  <div class="min-w-0">
-    <div class="fw-semibold text-truncate">${esc(m.display)} ${m.bot ? '<span class="dc-bot">BOT</span>' : ''}</div>
-    <div class="small text-secondary text-truncate">@${esc(m.username)}${timeoutText(m)}</div>
-  </div>`;
-
 function timeoutText(m) {
   if (!m.timeout_until || new Date(m.timeout_until) < new Date()) return '';
   return ' · <span class="text-warning">im Timeout bis ' + new Date(m.timeout_until).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + '</span>';
 }
 
-/* ---------- Mitglied suchen ---------- */
-function setupPicker() {
-  const input = $('#m_search'), box = $('#m_results'), chosen = $('#m_chosen');
-  if (!input) return;
-  let timer, last = '';
-
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    const q = input.value.trim();
-    if (!q) { box.innerHTML = ''; return; }
-    timer = setTimeout(async () => {
-      last = q;
-      try {
-        const res = await apiFetch('/api/members?q=' + encodeURIComponent(q));
-        if (q !== last) return; // langsame alte Antwort ignorieren
-        box.innerHTML = res.length
-          ? res.map((m, i) => `<button type="button" class="member-item" data-i="${i}">${memberHtml(m)}</button>`).join('')
-          : '<div class="small text-secondary p-2">Niemand gefunden.</div>';
-        box._results = res;
-      } catch (err) { toastError(err.message); }
-    }, 250);
-  });
-
-  box.addEventListener('click', e => {
-    const b = e.target.closest('[data-i]');
-    if (!b) return;
-    choose(box._results[+b.dataset.i]);
-    box.innerHTML = '';
-    input.value = '';
-  });
-
-  chosen.addEventListener('click', e => { if (e.target.closest('[data-clear]')) choose(null); });
-}
-
 function choose(m) {
   target = m;
   $('#m_chosen').innerHTML = m
-    ? `<div class="member-item is-chosen">${memberHtml(m)}<button type="button" class="btn btn-outline-light btn-sm ms-auto" data-clear aria-label="Auswahl entfernen"><i class="ti ti-x" aria-hidden="true"></i></button></div>`
+    ? `<div class="member-item is-chosen">${memberHtml(m, timeoutText(m))}<button type="button" class="btn btn-outline-light btn-sm ms-auto" data-clear aria-label="Auswahl entfernen"><i class="ti ti-x" aria-hidden="true"></i></button></div>`
     : '';
   $('#m_search').closest('.picker').classList.toggle('d-none', !!m);
   $('#untimeoutBtn')?.classList.toggle('d-none', !(m && timeoutText(m)));
@@ -157,5 +116,5 @@ const ACTIONS = {
   },
 };
 
-setupPicker();
+setupPicker(choose, timeoutText);
 ACTIONS[ACTION]();
