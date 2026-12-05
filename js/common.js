@@ -42,7 +42,7 @@ const NAV = [
 
 // Lesbare Namen der Rechte (wie im Backend, web/server.py PERMS)
 const PERM_NAMES = {
-    stream: 'Streamplan & Ankündigung', messages: 'Nachrichten (Wardogs, Embeds)', roles: 'Rollen (Join, Select, Vergabe)', voice: 'Temp Voice',
+    stream: 'Streamplan & Ankündigung', messages: 'Nachrichten (Wardogs, Embeds)', roles: 'Rollen (Join, Select, Vergabe)', voice: 'Temp Voice', giveaways: 'Gewinnspiele',
     todos: 'Todos', tickets: 'Tickets', moderation: 'Moderation', users: 'Benutzer verwalten',
 };
 

@@ -12,19 +12,58 @@
     <link href="css/dashboard.css" rel="stylesheet">
 </head>
 
-<body>
+<body data-need="giveaways">
     <div id="app-header"></div>
     <main class="container py-5">
         <h1 class="page-title">Discord-Gewinnspiel</h1>
-        <p class="text-secondary mb-4">Gewinnspiele im Discord mit Teilnahme-Button und automatischer Auslosung.</p>
-        <div class="card p-5 text-center">
-            <div class="tile-ico mx-auto mb-3"><i class="ti ti-gift" aria-hidden="true"></i></div>
-            <h5 class="text-white mb-1">Kommt bald</h5>
-            <p class="text-secondary mb-0">Dieser Bereich ist schon eingeplant und wird als Nächstes gebaut.</p>
+        <p class="text-secondary mb-4">Gewinnspiel anlegen – der Bot postet es mit „Teilnehmen“-Button, lost zur Endzeit aus und verkündet die Gewinner.</p>
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <form class="card p-4" id="gwForm" data-write autocomplete="off">
+                    <div class="section-title mb-3">Neues Gewinnspiel</div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label" for="g_prize">Preis</label>
+                            <input class="form-control" id="g_prize" maxlength="200" required placeholder="z. B. 1 Monat Discord Nitro">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="g_desc">Beschreibung <span class="text-secondary fw-normal">(optional)</span></label>
+                            <textarea class="form-control" id="g_desc" rows="3" maxlength="1500" placeholder="Bedingungen, Hinweise …"></textarea>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label" for="g_channel">Kanal</label>
+                            <select class="form-select" id="g_channel" required><option value="">Lädt …</option></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="g_winners">Gewinner</label>
+                            <input class="form-control" id="g_winners" type="number" min="1" max="20" value="1" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="g_end">Endet am</label>
+                            <input class="form-control" id="g_end" type="datetime-local" required>
+                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                <button class="btn btn-outline-light btn-sm" type="button" data-in="60">1 Std.</button>
+                                <button class="btn btn-outline-light btn-sm" type="button" data-in="1440">1 Tag</button>
+                                <button class="btn btn-outline-light btn-sm" type="button" data-in="4320">3 Tage</button>
+                                <button class="btn btn-outline-light btn-sm" type="button" data-in="10080">1 Woche</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-4" type="submit" id="g_send"><i class="ti ti-gift" aria-hidden="true"></i> Gewinnspiel starten</button>
+                </form>
+            </div>
+            <div class="col-lg-7">
+                <div class="card p-4">
+                    <div class="section-title mb-3">Gewinnspiele</div>
+                    <div id="gwList"><p class="text-secondary small mb-0">Lädt …</p></div>
+                    <p class="small text-secondary mt-3 mb-0">Beendete Gewinnspiele bleiben 30 Tage in der Liste. Teilnehmen ist nur über den Button in Discord möglich – nochmal klicken = austreten.</p>
+                </div>
+            </div>
         </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/common.js"></script>
+    <script src="js/page-gewinnspiel.js"></script>
 </body>
 
 </html>
