@@ -12,19 +12,57 @@
     <link href="css/dashboard.css" rel="stylesheet">
 </head>
 
-<body>
+<body data-need="voice">
     <div id="app-header"></div>
     <main class="container py-5">
         <h1 class="page-title">Temp Voice</h1>
-        <p class="text-secondary mb-4">Eigene Sprachkanäle, die beim Betreten entstehen und leer wieder verschwinden.</p>
-        <div class="card p-5 text-center">
-            <div class="tile-ico mx-auto mb-3"><i class="ti ti-microphone" aria-hidden="true"></i></div>
-            <h5 class="text-white mb-1">Kommt bald</h5>
-            <p class="text-secondary mb-0">Dieser Bereich ist schon eingeplant und wird als Nächstes gebaut.</p>
+        <p class="text-secondary mb-4">Wer den „Beitreten“-Kanal betritt, bekommt einen eigenen Sprachkanal. Ist er leer, löscht der Bot ihn wieder.</p>
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <form class="card p-4" id="tvForm" data-write>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="tv_enabled">
+                        <label class="form-check-label fw-semibold" for="tv_enabled">Temp Voice eingeschaltet</label>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label" for="tv_hub">„Beitreten“-Kanal</label>
+                            <select class="form-select" id="tv_hub"><option value="">Lädt …</option></select>
+                            <div class="form-text">Die neuen Kanäle landen in derselben Kategorie und übernehmen deren Rechte.</div>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label" for="tv_name">Name der neuen Kanäle</label>
+                            <input class="form-control" id="tv_name" maxlength="100" required>
+                            <div class="form-text"><code>{user}</code> wird zum Namen des Mitglieds – Vorschau: <span class="text-white" id="tv_preview"></span></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="tv_limit">Max. Personen</label>
+                            <input class="form-control" id="tv_limit" type="number" min="0" max="99" value="0">
+                            <div class="form-text">0 = unbegrenzt</div>
+                        </div>
+                    </div>
+                    <div class="mt-4"><button class="btn btn-primary" type="submit"><i class="ti ti-device-floppy" aria-hidden="true"></i> Speichern</button></div>
+                </form>
+            </div>
+            <div class="col-lg-5">
+                <div class="card p-4 mb-3">
+                    <div class="section-title mb-3">Gerade aktiv</div>
+                    <div id="tv_active"><p class="text-secondary small mb-0">Lädt …</p></div>
+                </div>
+                <div class="card p-4">
+                    <div class="section-title mb-3">Gut zu wissen</div>
+                    <ul class="info-list">
+                        <li>Wer den Kanal erstellt, kann ihn in Discord selbst umbenennen, ein Limit setzen und Leute rauswerfen.</li>
+                        <li>Der Bot braucht dafür die Rechte „Kanäle verwalten“ und „Mitglieder verschieben“.</li>
+                        <li>Änderungen gelten sofort für neue Kanäle, bestehende bleiben wie sie sind.</li>
+                    </ul>
+                </div>
+            </div>
         </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/common.js"></script>
+    <script src="js/page-temp-voice.js"></script>
 </body>
 
 </html>
