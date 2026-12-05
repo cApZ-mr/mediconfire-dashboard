@@ -5,32 +5,38 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
    NAVIGATION
    ========================================================= */
 
+// Einträge: [Link, Name, Icon, nötiges Recht (optional)] – ein Menü erscheint, sobald ein Eintrag sichtbar ist
 const NAV = [
     { href: 'index.html', label: 'Übersicht', icon: 'layout-dashboard' },
     { label: 'Stream', icon: 'broadcast', items: [
         ['streamplan.html', 'Streamplan', 'calendar-week'],
         ['ankuendigung.html', 'Ankündigung', 'speakerphone'],
+        ['twitch-gewinnspiel.html', 'Twitch-Gewinnspiel', 'brand-twitch'],
     ]},
-    { label: 'Nachrichten', icon: 'message', items: [
-        ['embeded-wardogs.html', 'Wardogs Code', 'key'],
-        ['embeded-sonstige.html', 'Eigenes Embed', 'layout-cards'],
-    ]},
-    { label: 'Rollen', icon: 'users', items: [
+    { label: 'Community', icon: 'users', items: [
+        ['rollenvergabe.html', 'Rollenvergabe', 'user-check'],
         ['join-roles.html', 'Join Roles', 'user-plus'],
         ['select-roles.html', 'Select Roles', 'hand-click'],
+        ['temp-voice.html', 'Temp Voice', 'microphone'],
+        ['discord-gewinnspiel.html', 'Discord-Gewinnspiel', 'gift'],
     ]},
-    { href: 'todos.html', label: 'Todos', icon: 'checklist' },
-    { label: 'Tickets', icon: 'ticket', perm: 'tickets', items: [
-        ['tickets.html#offen', 'Offene Tickets', 'mail-opened'],
-        ['tickets.html#geschlossen', 'Geschlossene Tickets', 'lock'],
-        ['tickets.html#panel', 'Panel bearbeiten', 'palette'],
+    { label: 'Nachrichten', icon: 'message', items: [
+        ['embeded-sonstige.html', 'Eigenes Embed', 'layout-cards'],
+        ['embeded-wardogs.html', 'Wardogs Code', 'key'],
+        ['bilder-archiv.html', 'Logo/Bilder-Archiv', 'photo'],
     ]},
-    { href: 'verlauf.html', label: 'Verlauf', icon: 'history' },
+    { label: 'Support', icon: 'lifebuoy', items: [
+        ['tickets.html#offen', 'Offene Tickets', 'mail-opened', 'tickets'],
+        ['tickets.html#geschlossen', 'Geschlossene Tickets', 'lock', 'tickets'],
+        ['tickets.html#panel', 'Ticket-Panel', 'palette', 'tickets'],
+        ['todos.html', 'Todos', 'checklist'],
+    ]},
     { label: 'Admin', icon: 'shield', danger: true, items: [
-        ['admin-timeout.html', 'Timeout', 'clock-pause'],
-        ['admin-kick.html', 'Kick', 'door-exit'],
-        ['admin-ban.html', 'Ban', 'ban'],
-        ['admin-delete.html', 'Delete', 'trash'],
+        ['admin-timeout.html', 'Timeout', 'clock-pause', 'moderation'],
+        ['admin-kick.html', 'Kick', 'door-exit', 'moderation'],
+        ['admin-ban.html', 'Ban', 'ban', 'moderation'],
+        ['admin-delete.html', 'Delete', 'trash', 'moderation'],
+        ['verlauf.html', 'Verlauf', 'history'],
     ]},
 ];
 
@@ -60,7 +66,9 @@ function applyReadOnly(perms) {
 const icon = name => `<i class="ti ti-${name}" aria-hidden="true"></i>`;
 
 function navRender(cur, user) {
-    return NAV.filter(e => (!e.danger || user.admin) && (!e.perm || (user.perms || []).includes(e.perm))).map(entry => {
+    const can = perm => !perm || (user.perms || []).includes(perm);
+    return NAV.map(e => e.items ? { ...e, items: e.items.filter(it => can(it[3])) } : e)
+        .filter(e => e.items ? e.items.length : can(e.perm)).map(entry => {
         if (!entry.items) {
             return `<li class="nav-item"><a class="nav-link ${entry.href === cur ? 'active' : ''}" href="${entry.href}">${icon(entry.icon)}${entry.label}</a></li>`;
         }
