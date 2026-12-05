@@ -31,6 +31,26 @@
                         <div id="roleList"></div>
                     </div>
                 </div>
+
+                <div class="card p-4 mt-4" data-write>
+                    <div class="section-title mb-3">Eine Rolle an mehrere</div>
+                    <label class="form-label" for="b_search">Mitglieder hinzufügen</label>
+                    <div class="picker">
+                        <input class="form-control" id="b_search" placeholder="Name suchen und anklicken – beliebig viele …" autocomplete="off">
+                        <div class="member-results" id="b_results"></div>
+                    </div>
+                    <div id="b_chosen" class="mt-2"></div>
+                    <div class="row g-2 mt-2 align-items-end">
+                        <div class="col-md">
+                            <label class="form-label" for="b_role">Rolle</label>
+                            <select class="form-select" id="b_role"><option value="">Lädt …</option></select>
+                        </div>
+                        <div class="col-md-auto d-flex gap-2">
+                            <button class="btn btn-primary" type="button" id="b_add" disabled><i class="ti ti-plus" aria-hidden="true"></i> Allen geben</button>
+                            <button class="btn btn-outline-light" type="button" id="b_remove" disabled><i class="ti ti-minus" aria-hidden="true"></i> Allen nehmen</button>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="col-lg-5">
                 <div class="card p-4">

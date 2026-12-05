@@ -72,9 +72,9 @@ const memberHtml = (m, sub = '') => `
   </div>`;
 
 /* ---------- Mitglied suchen ---------- */
-// Suchfeld #m_search → Treffer in #m_results, Klick ruft onChoose(m); sub(m) = Zusatz unter dem Namen
-function setupPicker(onChoose, sub = () => '') {
-  const input = $('#m_search'), box = $('#m_results'), chosen = $('#m_chosen');
+// Suchfeld #<p>_search → Treffer in #<p>_results, Klick ruft onChoose(m); sub(m) = Zusatz unter dem Namen
+function setupPicker(onChoose, sub = () => '', p = 'm') {
+  const input = $(`#${p}_search`), box = $(`#${p}_results`), chosen = $(`#${p}_chosen`);
   if (!input) return;
   let timer, last = '';
 
