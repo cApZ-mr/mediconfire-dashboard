@@ -25,7 +25,7 @@ async function load() {
       <i class="ti ti-gift fs-4 mt-1" aria-hidden="true"></i>
       <div class="flex-grow-1 min-w-0">
         <div class="fw-semibold text-white">${esc(g.prize)} <span class="badge ${cls} ms-1">${label}</span></div>
-        <div class="small text-secondary">${g.status === 'running' || g.status === 'pending' ? 'endet' : 'endete'} ${when(g.ends_at)} · ${g.winner_count} Gewinner · ${g.entrants} Teilnehmer · von ${esc(g.created_by)}
+        <div class="small text-secondary">${g.status === 'running' || g.status === 'pending' ? 'endet' : 'endete'} ${when(g.ends_at)} · ${g.winner_count} Gewinner · ${g.entrants} Teilnehmer${g.exclude_staff ? ' · ohne Team' : ''} · von ${esc(g.created_by)}
           ${g.link ? ` · <a href="${esc(g.link)}" target="_blank" rel="noopener">in Discord</a>` : ''}</div>
         ${winners ? `<div class="small mt-1">🏆 ${winners}</div>` : ''}
       </div>
@@ -52,6 +52,7 @@ $('#gwForm').addEventListener('submit', async e => {
     await apiFetch('/api/giveaways', 'POST', {
       channel_id: $('#g_channel').value, prize: $('#g_prize').value.trim(), description: $('#g_desc').value,
       winner_count: +$('#g_winners').value, ends_at: new Date($('#g_end').value).toISOString(),
+      exclude_staff: $('#g_staff').checked,
     });
     toast('Gewinnspiel wird in Discord gepostet (bis zu 20 Sekunden)');
     $('#g_prize').value = $('#g_desc').value = '';
