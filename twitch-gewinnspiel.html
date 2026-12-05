@@ -12,19 +12,62 @@
     <link href="css/dashboard.css" rel="stylesheet">
 </head>
 
-<body>
+<body data-need="giveaways">
     <div id="app-header"></div>
     <main class="container py-5">
         <h1 class="page-title">Twitch-Gewinnspiel</h1>
-        <p class="text-secondary mb-4">Gewinnspiele für deinen Twitch-Chat starten und Gewinner ziehen.</p>
-        <div class="card p-5 text-center">
-            <div class="tile-ico mx-auto mb-3"><i class="ti ti-brand-twitch" aria-hidden="true"></i></div>
-            <h5 class="text-white mb-1">Kommt bald</h5>
-            <p class="text-secondary mb-0">Dieser Bereich ist schon eingeplant und wird als Nächstes gebaut.</p>
+        <p class="text-secondary mb-4">Zuschauer machen mit, indem sie ein Stichwort in den Twitch-Chat schreiben. Du siehst live, wer dabei ist, und lost hier aus.</p>
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <form class="card p-4" id="tgForm" data-write autocomplete="off">
+                    <div class="section-title mb-3">Neues Gewinnspiel</div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label" for="t_prize">Preis</label>
+                            <input class="form-control" id="t_prize" maxlength="200" required placeholder="z. B. Steam-Key">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="t_channel">Twitch-Kanal</label>
+                            <select class="form-select" id="t_channel" required><option value="">Lädt …</option></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="t_keyword">Stichwort im Chat</label>
+                            <input class="form-control" id="t_keyword" value="!join" maxlength="30" required pattern="\S+" title="Ein Wort ohne Leerzeichen">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="t_winners">Gewinner</label>
+                            <input class="form-control" id="t_winners" type="number" min="1" max="10" value="1" required>
+                        </div>
+                        <div class="col-12 d-flex flex-column gap-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="t_mods" checked>
+                                <label class="form-check-label" for="t_mods">Mods und Streamer dürfen nicht teilnehmen</label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="t_subs">
+                                <label class="form-check-label" for="t_subs">Nur Abonnenten</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-4" type="submit" id="t_start"><i class="ti ti-player-play" aria-hidden="true"></i> Gewinnspiel starten</button>
+                    <div class="form-text" id="t_blocked"></div>
+                </form>
+            </div>
+            <div class="col-lg-7">
+                <div class="card p-4 mb-4" id="liveCard">
+                    <div class="section-title mb-3">Aktuell</div>
+                    <div id="live"><p class="text-secondary small mb-0">Lädt …</p></div>
+                </div>
+                <div class="card p-4">
+                    <div class="section-title mb-3">Frühere Gewinnspiele</div>
+                    <div id="history"><p class="text-secondary small mb-0">Noch keine.</p></div>
+                </div>
+            </div>
         </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/common.js"></script>
+    <script src="js/page-twitch-gewinnspiel.js"></script>
 </body>
 
 </html>
