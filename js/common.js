@@ -23,7 +23,6 @@ const NAV = [
     { label: 'Nachrichten', icon: 'message', items: [
         ['embeded-sonstige.html', 'Eigenes Embed', 'layout-cards'],
         ['embeded-wardogs.html', 'Wardogs Code', 'key'],
-        ['bilder-archiv.html', 'Logo/Bilder-Archiv', 'photo'],
     ]},
     { label: 'Support', icon: 'lifebuoy', items: [
         ['tickets.html#offen', 'Offene Tickets', 'mail-opened', 'tickets'],
@@ -37,6 +36,7 @@ const NAV = [
         ['admin-ban.html', 'Ban', 'ban', 'moderation'],
         ['admin-delete.html', 'Delete', 'trash', 'moderation'],
         ['verlauf.html', 'Verlauf', 'history'],
+        ['bilder-archiv.html', 'Logo/Bilder-Archiv', 'photo'],
     ]},
 ];
 
@@ -108,10 +108,34 @@ function setupPicker(onChoose, sub = () => '', p = 'm') {
 
 const icon = name => `<i class="ti ti-${name}" aria-hidden="true"></i>`;
 
-function navRender(cur, user) {
+// NAV ohne Einträge, für die das Recht fehlt (Menüs ohne sichtbaren Eintrag fallen weg)
+function navFor(user) {
     const can = perm => !perm || (user.perms || []).includes(perm);
     return NAV.map(e => e.items ? { ...e, items: e.items.filter(it => can(it[3])) } : e)
-        .filter(e => e.items ? e.items.length : can(e.perm)).map(entry => {
+        .filter(e => e.items ? e.items.length : can(e.perm));
+}
+
+// Alle sichtbaren Seiten flach: [{ href, label, icon, group, danger }]
+const navItems = user => navFor(user).flatMap(e => e.items
+    ? e.items.map(([href, label, icon]) => ({ href, label, icon, group: e.label, groupIcon: e.icon, danger: !!e.danger }))
+    : [{ href: e.href, label: e.label, icon: e.icon, group: '' }]);
+
+/* Besuchte Seiten merken (nur in diesem Browser) – für "Zuletzt besucht" / "Am meisten genutzt" */
+const VISITS_KEY = 'mof-visits';
+const visits = () => JSON.parse(localStorage.getItem(VISITS_KEY) || '{}'); // { href: { n, t } }
+function trackVisit() {
+    const cur = location.pathname.split('/').pop() || 'index.html';
+    if (cur === 'index.html') return;
+    const all = NAV.flatMap(e => e.items ? e.items.map(it => it[0]) : [e.href]);
+    const href = all.find(h => h === cur + location.hash) || all.find(h => h.split('#')[0] === cur);
+    if (!href) return;
+    const v = visits();
+    v[href] = { n: (v[href]?.n || 0) + 1, t: Date.now() };
+    localStorage.setItem(VISITS_KEY, JSON.stringify(v));
+}
+
+function navRender(cur, user) {
+    return navFor(user).map(entry => {
         if (!entry.items) {
             return `<li class="nav-item"><a class="nav-link ${entry.href === cur ? 'active' : ''}" href="${entry.href}">${icon(entry.icon)}${entry.label}</a></li>`;
         }
@@ -284,6 +308,8 @@ function startPage(data) {
     if (needs && !perms.includes(needs)) { location.href = 'index.html'; return; } // Server prüft zusätzlich
     renderHeader(data.user);
     applyReadOnly(perms);
+    trackVisit();
+    if (typeof onUser === 'function') onUser(data.user); // Seiten, die den Nutzer zum Aufbau brauchen (Übersicht)
     const h = new Date().getHours(), g = $('#greeting');
     if (g) g.textContent = `${h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'}, ${data.user.username}`;
     revealPage();

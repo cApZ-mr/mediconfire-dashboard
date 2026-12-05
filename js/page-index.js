@@ -95,6 +95,48 @@ async function loadActivity() {
     </div>`).join('') : '<p class="text-secondary small mb-0">Noch nichts passiert.</p>';
 }
 
-loadOverview().catch(e => toastError(e.message));
+/* ---------- Schnellzugriff + alle Bereiche (aus der Navbar gebaut, gleiche Rechte) ---------- */
+const TAGS = { 'streamplan.html': 'tagStream', 'ankuendigung.html': 'tagAnn', 'embeded-wardogs.html': 'tagWardogs',
+               'join-roles.html': 'tagJoin', 'todos.html': 'tagTodos' };
+const DEFAULT_TOP = ['tickets.html#offen', 'embeded-sonstige.html', 'streamplan.html']; // solange noch nichts besucht wurde
+const tag = it => TAGS[it.href] ? ` <span class="tag" id="${TAGS[it.href]}"></span>` : '';
+const linkRow = (it, sub) => `
+  <a class="list-row text-reset text-decoration-none" href="${it.href}">
+    <span class="tile-ico" style="width:34px;height:34px;font-size:1.05rem"><i class="ti ti-${it.icon}" aria-hidden="true"></i></span>
+    <span class="flex-grow-1 min-w-0"><span class="fw-semibold d-block text-truncate">${esc(it.label)}</span>
+      <small class="text-secondary">${sub}</small></span>
+    <i class="ti ti-arrow-right text-secondary" aria-hidden="true"></i>
+  </a>`;
+
+function onUser(user) {
+  const items = navItems(user).filter(it => it.href !== 'index.html');
+  const byHref = Object.fromEntries(items.map(it => [it.href, it]));
+  const v = visits();
+  const seen = Object.keys(v).filter(h => byHref[h]);
+
+  const recent = [...seen].sort((a, b) => v[b].t - v[a].t).slice(0, 3);
+  $('#recent').innerHTML = recent.length
+    ? recent.map(h => linkRow(byHref[h], `${esc(byHref[h].group)} · ${ago(new Date(v[h].t).toISOString())}`)).join('')
+    : '<p class="text-secondary small mb-0">Noch nichts besucht – deine letzten Seiten erscheinen hier.</p>';
+
+  const top = [...seen].sort((a, b) => v[b].n - v[a].n);
+  DEFAULT_TOP.forEach(h => { if (byHref[h] && !top.includes(h)) top.push(h); }); // auffüllen
+  $('#top').innerHTML = top.slice(0, 3).map(h => linkRow(byHref[h],
+    `${esc(byHref[h].group)}${v[h] ? ` · ${v[h].n}× geöffnet` : ''}`)).join('');
+
+  const groups = navFor(user).filter(e => e.items);
+  $('#areas').innerHTML = groups.map(e => `
+    <div class="col-md-6 col-xl-4">
+      <div class="card h-100 p-4">
+        <div class="section-title mb-2" ${e.danger ? 'style="color:var(--danger)"' : ''}><i class="ti ti-${e.icon}" aria-hidden="true"></i> ${esc(e.label)}</div>
+        ${e.items.map(([href, label, icon]) => `
+          <a class="list-row py-2 text-reset text-decoration-none" href="${href}">
+            <i class="ti ti-${icon} text-secondary" aria-hidden="true"></i>
+            <span class="flex-grow-1">${esc(label)}${tag({ href })}</span>
+          </a>`).join('')}
+      </div>
+    </div>`).join('');
+  loadOverview().catch(err => toastError(err.message)); // erst jetzt: die Tags stehen in den gerade gebauten Karten
+}
 loadActivity().catch(() => { $('#activity').innerHTML = '<p class="text-secondary small mb-0">Verlauf nicht verfügbar.</p>'; });
 setInterval(drawNext, 30000); // Countdown aktuell halten
